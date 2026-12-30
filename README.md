@@ -80,13 +80,6 @@ The **Community** tab has mods you can download right in the app, with a picture
 
 Updates show up in the same tab. Your PS5 needs an internet connection for this.
 
-| Mod | What it does | Original author |
-| :--- | :--- | :--- |
-| **VI-Emotes** | An emote wheel with dances and music | [skicarver522](https://github.com/skicarver522/VI-Emotes) |
-| **Agii's Euphoria** | People react to shots, punches and cars the way hurt people do | [Agnar](https://github.com/Agnaren/agiis-euphoria) |
-| **Open All Interiors** | Opens places the story keeps shut | [AvixWinner](https://github.com/AvixWinner/open-all-interiors) |
-| **District Logos** | Shows the logo of a district every time you enter it | [clemthohere](https://github.com/clemthohere/district-logos-always) |
-
 **Made a mod?** Share it with a pull request, with your own cover picture. The [guide](https://github.com/Darkjt9/VISL-Community#share-your-mod) shows how.
 
 ## Add mods
