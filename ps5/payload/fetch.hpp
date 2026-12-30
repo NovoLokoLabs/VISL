@@ -14,6 +14,7 @@
 #include <mbedtls/ssl.h>
 #include <mbedtls/x509_crt.h>
 #include <string>
+#include <vector>
 #ifdef _WIN32
 #define NOMINMAX
 #define MMNOSOUND
@@ -78,6 +79,107 @@ inline mbedtls_x509_crt *roots() { // made once, kept
     return all;
 }
 
+// ---- where a host is. Many consoles use a DNS server of their own (nanoDNS and the like); when that one does not run,
+// no name is found. Then a public one is asked, for GitHub's names only. The certificate is checked after that as
+// always.
+using Places = std::vector<uint32_t>; // IPv4, as in sockaddr_in
+inline bool g_own_dns = true;         // tests: false = the console's own DNS does not answer
+inline std::atomic<long long> g_public_first{
+    0}; // until then the public one is asked first: waiting for the other takes long
+inline void add_place(Places &p, uint32_t ip) {
+    const unsigned top = ntohl(ip) >> 24;
+    if (!top || top == 127 || p.size() >= 8) return; // a blocker's answer
+    for (uint32_t x : p)
+        if (x == ip) return;
+    p.push_back(ip);
+}
+inline void own_dns(const std::string &host, Places &p) {
+    addrinfo want{}, *list = nullptr;
+    want.ai_family = AF_INET;
+    want.ai_socktype = SOCK_STREAM;
+    if (!g_own_dns || getaddrinfo(host.c_str(), "443", &want, &list) || !list) return;
+    for (auto *a = list; a; a = a->ai_next)
+        if (a->ai_family == AF_INET) add_place(p, ((sockaddr_in *)a->ai_addr)->sin_addr.s_addr);
+    freeaddrinfo(list);
+}
+inline bool dns_name(const unsigned char *b, size_t n, size_t &i) { // steps over a name
+    while (i < n) {
+        const unsigned k = b[i];
+        if (!k) return i++, true;
+        if (k >= 192) return i += 2, i <= n;
+        if (k > 63) return false;
+        i += k + 1;
+    }
+    return false;
+}
+inline void dns_read(const unsigned char *b, size_t n, const std::string &ask, Places &p) { // ask: what was sent
+    if (n < ask.size() || memcmp(b, ask.data(), 2) || !(b[2] & 128) || b[3] & 15 ||
+        memcmp(b + 12, ask.data() + 12, ask.size() - 12))
+        return;
+    size_t i = ask.size();
+    for (int left = b[6] << 8 | b[7]; left > 0; left--) {
+        if (!dns_name(b, n, i) || i + 10 > n) return;
+        const unsigned type = b[i] << 8 | b[i + 1], kind = b[i + 2] << 8 | b[i + 3], size = b[i + 8] << 8 | b[i + 9];
+        i += 10;
+        if (i + size > n) return;
+        if (type == 1 && kind == 1 && size == 4) {
+            uint32_t ip;
+            memcpy(&ip, b + i, 4);
+            add_place(p, ip);
+        }
+        i += size;
+    }
+}
+inline std::string dns_ask(const std::string &host, unsigned id) {
+    std::string q = {(char)(id >> 8), (char)id, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0};
+    for (size_t a = 0; a < host.size();) {
+        size_t e = host.find('.', a);
+        if (e == std::string::npos) e = host.size();
+        q += (char)(e - a);
+        q.append(host, a, e - a);
+        a = e + 1;
+    }
+    return q + std::string("\0\0\1\0\1", 5);
+}
+inline void public_dns(const std::string &host, Places &p) {
+    if (!may(host)) return;
+    for (const unsigned char *s : {(const unsigned char *)"\1\1\1\1", (const unsigned char *)"\10\10\10\10",
+                                   (const unsigned char *)"\11\11\11\11"}) {
+        const int fd = (int)::socket(AF_INET, SOCK_DGRAM, 0);
+        if (fd < 0) continue;
+#ifdef _WIN32
+        DWORD t = 2000;
+#else
+        timeval t{2, 0};
+#endif
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, (const char *)&t, sizeof t);
+        sockaddr_in to{};
+        to.sin_family = AF_INET;
+        to.sin_port = htons(53);
+        memcpy(&to.sin_addr, s, 4);
+        const std::string q = dns_ask(host, (unsigned)time(nullptr) * 2654435761u >> 16 ^ (unsigned)fd * 257);
+        unsigned char b[1024];
+        if (!::connect(fd, (sockaddr *)&to, sizeof to) && ::send(fd, q.data(), (int)q.size(), 0) == (int)q.size()) {
+            const int n = (int)::recv(fd, (char *)b, sizeof b, 0);
+            if (n > 0) dns_read(b, (size_t)n, q, p);
+        }
+        FETCH_CLOSE(fd);
+        if (!p.empty()) return;
+    }
+}
+inline Places places(const std::string &host) {
+    Places p;
+    const long long now = time(nullptr);
+    const bool first = now < g_public_first && g_public_first - now <= 600;
+    if (first) public_dns(host, p);
+    if (p.empty()) own_dns(host, p);
+    if (p.empty() && !first) {
+        public_dns(host, p);
+        if (!p.empty()) g_public_first = now + 600;
+    }
+    return p;
+}
+
 class Line { // one connection
     int fd = -1;
     bool up = false;
@@ -115,13 +217,10 @@ class Line { // one connection
     }
     Line(const Line &) = delete;
     std::string open(const std::string &host) {
-        addrinfo want{}, *list = nullptr;
-        want.ai_family = AF_INET;
-        want.ai_socktype = SOCK_STREAM;
-        if (getaddrinfo(host.c_str(), "443", &want, &list) || !list)
-            return "The PS5 cannot find GitHub. Check its internet connection and DNS.";
-        for (auto *a = list; a && fd < 0; a = a->ai_next) {
-            fd = (int)::socket(a->ai_family, SOCK_STREAM, 0);
+        const Places where = places(host);
+        if (where.empty()) return "The PS5 cannot find GitHub. Check its internet connection and DNS.";
+        for (size_t i = 0; i < where.size() && fd < 0; i++) {
+            fd = (int)::socket(AF_INET, SOCK_STREAM, 0);
             if (fd < 0) continue;
 #ifdef _WIN32
             DWORD t = 20000;
@@ -132,12 +231,15 @@ class Line { // one connection
 #endif
             setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, (const char *)&t, sizeof t);
             setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, (const char *)&t, sizeof t);
-            if (::connect(fd, a->ai_addr, (int)a->ai_addrlen)) {
+            sockaddr_in to{};
+            to.sin_family = AF_INET;
+            to.sin_port = htons(443);
+            to.sin_addr.s_addr = where[i];
+            if (::connect(fd, (sockaddr *)&to, sizeof to)) {
                 FETCH_CLOSE(fd);
                 fd = -1;
             }
         }
-        freeaddrinfo(list);
         if (fd < 0) return "GitHub does not answer.";
         int r = mbedtls_ctr_drbg_seed(&rnd, mbedtls_entropy_func, &ent, (const unsigned char *)"VISL", 4);
         if (!r)
