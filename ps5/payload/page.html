@@ -1,0 +1,309 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VISL</title>
+<style>
+/* 1rem = 10 px on a 1920 wide screen */
+html{font-size:10px;--back:#000;--win:#151515;--side:#1b1b1b;--card:#242424;--ctl:#303030;--hover:#2a2a2a;--sel:#262626;--line:#333;--edge:#8c8c8c;--text:#fff;--dim:#b8b8b8;--track:#666;--on:#fff;--ink:#000;--note:#262626;--popflat:#2c2c2c;--glow:linear-gradient(90deg,rgba(255,255,255,.36) 0,rgba(255,255,255,.16) 45%,rgba(255,255,255,.05) 100%);--soft:linear-gradient(90deg,rgba(255,255,255,.13) 0,rgba(255,255,255,.03) 100%);color-scheme:dark}
+@media(min-width:2200px){html{font-size:.5208vw}}@media(max-width:1600px){html{font-size:8px}}
+@font-face{font-family:Inter;src:url(/font) format("woff2");font-weight:400 700;font-display:block}
+*{box-sizing:border-box}::selection{background:var(--on);color:var(--ink)}[hidden]{display:none!important}
+html,body{height:100%;margin:0}body{background:var(--back);color:var(--text);font:500 2rem/1.4 Inter,system-ui,-apple-system,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit;margin:0}button{background:none;border:0;padding:0;text-align:left;cursor:pointer;-webkit-appearance:none;appearance:none}
+h1,h2,h3,p{margin:0;font-weight:400}svg{display:block;width:2.4rem;height:2.4rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+:focus{outline:none}
+.cut{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+#win{height:100%;display:flex;flex-direction:column;background:var(--win)}
+/* the PS5's browser draws slowly: no blur, no see-through layers, no movement of big parts. The soft light is a plain colour run, drawn once */
+.glass{flex:none;border-bottom:1px solid var(--line)}
+.veil{height:100%;display:flex;align-items:center}
+#top{height:8.8rem}#top .veil{padding:0 3.2rem 0 2.8rem}
+#top{background:linear-gradient(112deg,#474747 0,#393939 9%,#1b1b1b 21%,#1b1b1b 56%,#2f2f2f 66%,#3b3b3b 76%,#474747 86%,#242424 100%)}
+#logo{width:4.4rem;height:4.4rem;border-radius:.9rem;background:#000;border:1px solid #4a4a4a;stroke:none;fill:#fff}
+h1{font-size:1.6rem;line-height:1.95rem;font-weight:600;letter-spacing:.24em;margin:0 2.8rem 0 1.4rem}
+#tabs{display:flex;height:100%;padding-left:1.6rem;flex:1}
+.tab{display:flex;align-items:center;height:5.2rem;align-self:center;padding:0 1.8rem;margin:0 .4rem;color:var(--dim);position:relative;font-size:2.2rem;border-radius:.8rem}
+.k{align-self:center;font-style:normal;font-size:1.6rem;font-weight:600;color:var(--dim);border:1px solid var(--edge);border-radius:.6rem;padding:.2rem 1rem;margin:0 .8rem}
+.tab svg{margin-right:1.2rem}.tab:hover,.tab[aria-selected=true]{color:var(--text)}
+.tab[aria-selected=true]{background:rgba(255,255,255,.1)}
+.tab:focus{color:var(--text);background:linear-gradient(0deg,rgba(255,255,255,.32) 0,rgba(255,255,255,.12) 100%)}
+#pill{display:flex;align-items:center;min-height:5.6rem;margin-left:2.4rem;padding:.6rem 2.2rem .6rem 1.8rem;background:rgba(255,255,255,.12);border-radius:1.2rem;max-width:78rem}
+#pill svg{flex:none;width:3.2rem;height:3.2rem;margin-right:1.4rem;color:#d0d0d0}#pill.run svg{color:#fff}#pill.odd svg{color:#ffd45c}#pill.bad svg{color:#ffa3a3}
+.now{line-height:1.3}#lead{font-weight:600;color:#fff;margin-right:1.2rem}#state{color:#e6e6e6}
+
+.note{display:flex;align-items:center;margin:1.6rem 2.4rem 0;padding:.7rem 2rem;min-height:6.4rem;border:1px solid var(--line);border-radius:.8rem;flex:none}
+.note svg{margin-right:1.6rem}.note p{flex:1;word-break:break-word}
+.amb{background:var(--note);border-color:var(--edge)}.red{background:var(--on);border-color:var(--on);color:var(--ink)}
+#clash{flex:none;max-height:24.8rem;overflow-y:auto}#clash:focus{background:linear-gradient(180deg,rgba(255,255,255,.16) 0,rgba(255,255,255,.04) 100%)}#clash .note+.note{margin-top:.8rem}
+#clash:not(:empty)+.panes,.note:not([hidden])~#views #clash:empty+.panes,.note:not([hidden])~#views #view-settings .panes{margin-top:1.6rem;border-top:1px solid var(--line)}
+.btn{height:4.8rem;padding:0 2.8rem;margin-left:2.4rem;background:var(--ctl);border:1px solid var(--edge);border-radius:.8rem;flex:none}.btn:hover{background:var(--hover)}.btn:focus{background:linear-gradient(180deg,#fff,#c4c4c4);color:var(--ink);font-weight:600}
+.red .btn{background:none;border-color:var(--ink)}.red .btn:hover{background:#ddd}.red .btn:focus{background:var(--ink);color:var(--text)}
+
+#views{flex:1;min-height:0;position:relative}
+/* every tab stays laid out, the closed ones are only invisible: opening one is just a paint */
+.view{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;visibility:hidden}.view.open{visibility:visible}.panes{flex:1;min-height:0;display:flex}
+.pane{min-height:0;min-width:0;display:flex;flex-direction:column}.left{flex:1}.right{width:41%;flex:none;background:var(--side);border-left:1px solid var(--line)}
+.scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
+.scroll::-webkit-scrollbar,.in::-webkit-scrollbar,#clash::-webkit-scrollbar{width:1.4rem}.scroll::-webkit-scrollbar-thumb,.in::-webkit-scrollbar-thumb,#clash::-webkit-scrollbar-thumb{background:var(--edge);border:.5rem solid transparent;background-clip:padding-box;border-radius:.7rem}
+
+.head{display:flex;align-items:center;height:5.2rem;margin:2.4rem 2.4rem .8rem;padding:0 2.4rem 0 2rem;background:var(--card);border-radius:.8rem;color:var(--dim);flex:none}
+.head span:first-child{flex:1}.head span:last-child{width:6rem;text-align:center}
+#list{padding:0 2.4rem 1.6rem}
+.mod{display:flex;align-items:center;height:7.2rem;border-radius:.8rem;position:relative}
+.mod:hover,.mod.sel{background:var(--soft)}
+.pick{flex:1;min-width:0;height:100%;display:flex;align-items:center;padding-left:2rem}.mod:focus-within{background:var(--glow)}
+.go{color:var(--dim);margin-right:1.6rem;stroke-width:2.4}.sel .go{color:var(--on)}
+.pick b{font-weight:400;font-size:2.2rem;padding-right:2rem}
+.ms{flex:none;width:21rem;height:4rem;line-height:4rem;text-align:right;color:var(--dim);margin-right:4rem}.ms i:empty{display:none}.ms i{font-style:normal;margin-left:1.2rem;padding:.5rem 1.2rem;border-radius:.6rem}.heavy{color:#ffd45c;background:#3d320f}.slow{color:#ff9a9a;background:#4d1a1c}
+.sw{flex:none;border-radius:1.6rem}.mod .sw{padding:2rem 2.4rem 2rem 0}.sw span{display:block;width:6rem;height:3.2rem;border-radius:1.6rem;border:.2rem solid var(--edge);position:relative}
+.sw span:before{content:"";position:absolute;left:-.2rem;top:-.2rem;width:6rem;height:3.2rem;border-radius:1.6rem;background:var(--on);opacity:0}
+.sw span:after{content:"";position:absolute;left:.4rem;top:.4rem;width:2rem;height:2rem;border-radius:50%;background:var(--edge)}
+.sw[aria-checked=true] span:before{opacity:1}.sw[aria-checked=true] span:after{background:var(--ink);transform:translateX(2.8rem) scale(1.1)}
+.sw[aria-disabled=true]{cursor:default}.sw[aria-disabled=true] span{opacity:.4}
+.foot{display:flex;align-items:center;min-height:5.6rem;padding:.8rem 3.2rem;border-top:1px solid var(--line);color:var(--dim);flex:none}.foot #game{flex:1;margin:0 4rem;text-align:right}.dev{margin-left:auto;color:var(--text);font-weight:600;letter-spacing:.05rem}
+
+.none{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4rem;color:var(--dim)}.none svg{width:7.2rem;height:7.2rem;stroke-width:1;color:var(--on)}.none h2{font-size:3rem;font-weight:600;color:var(--text);margin:2rem 0 1.2rem}
+code{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:.6rem;padding:.2rem 1rem;word-break:break-word}
+
+#hero .veil{padding:3rem 3.2rem;min-height:13.6rem}#hero{background:linear-gradient(112deg,#1b1b1b 0,#1b1b1b 48%,#3b3b3b 68%,#484848 80%,#343434 100%)}
+#hero h2{font-size:3.4rem;line-height:1.25;font-weight:600;word-break:break-word}.txt{min-width:0}#hero p{margin-top:.4rem;color:var(--dim)}.new .veil>*{visibility:hidden}
+#sets{padding:0 2.4rem 2.4rem}h3{font-weight:600;margin:2.8rem .8rem 1.2rem}#sets p{padding:2.8rem .8rem;color:var(--dim)}
+.row{display:flex;align-items:center;min-height:7.2rem;padding:1rem 2rem;margin-bottom:.6rem;background:var(--card);border:1px solid var(--line);border-radius:.8rem}#sets .row:first-child{margin-top:2.4rem}
+.name{flex:1;margin-right:2.4rem;word-break:break-word}.row>svg{margin-right:2rem;color:var(--dim)}
+.row:focus-within{background-image:var(--glow)}
+.box{display:flex;align-items:center;width:27rem;height:4.8rem;padding:0 1.6rem;background:var(--ctl);border:1px solid var(--edge);border-radius:.6rem;flex:none}.box span{flex:1}.box svg{width:2rem;height:2rem;margin-left:1.2rem}input.box{display:block}input.box:not([readonly]){border-bottom:.3rem solid var(--on)}button.box:hover{background:var(--hover)}
+.range{display:flex;align-items:center;width:27rem;flex:none}output{width:6.4rem;text-align:right;margin-left:1.2rem;font-variant-numeric:tabular-nums;flex:none}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:3.2rem;border-radius:1.6rem;background:linear-gradient(var(--on),var(--on)) 0 50%/var(--p,0%) .6rem no-repeat,linear-gradient(var(--track),var(--track)) 0 50%/100% .4rem no-repeat;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:2.8rem;height:2.8rem;border-radius:50%;background:var(--ink);border:.6rem solid var(--on);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+
+.cards{padding:0 2.4rem 2.4rem}.val{color:var(--dim);text-align:right;word-break:break-word;max-width:76%}.val p+p{margin-top:.4rem}
+.cap{display:flex;align-items:center;height:6.8rem;padding:0 3.2rem;border-bottom:1px solid var(--line);flex:none;font-weight:600}.cap svg{margin-right:1.4rem;color:var(--dim)}
+#log{font:2rem/1.5 ui-monospace,Menlo,Consolas,monospace;padding:2rem 3.2rem;color:var(--dim)}#log:focus{background:linear-gradient(180deg,rgba(255,255,255,.12) 0,rgba(255,255,255,.02) 100%)}#log div{white-space:pre-wrap;word-break:break-word}
+
+#shut{position:fixed;left:0;top:0;right:0;bottom:0;z-index:5}.pop{position:fixed;z-index:6;overflow:hidden;background:var(--popflat);border:1px solid var(--edge);border-radius:1rem}
+.in{overflow-y:auto;padding:.8rem}
+.in button{display:flex;align-items:center;width:100%;min-height:5.2rem;padding:.6rem 1.6rem;border-radius:.6rem;position:relative;word-break:break-word}.in button:hover{background:rgba(128,128,128,.22)}
+.in [aria-selected=true]{background:rgba(128,128,128,.2)}.in [aria-selected=true]:before{content:"";position:absolute;left:.5rem;top:50%;width:.8rem;height:.8rem;margin-top:-.4rem;border-radius:50%;background:var(--on)}.in button:focus{background:var(--glow)}
+
+@media(max-width:900px){#top{height:auto}#top .veil{flex-wrap:wrap;padding:0 1.6rem}#tabs{height:7.2rem}.tab{padding:0 1.6rem}#pill{margin:0 0 1.2rem;width:100%;max-width:none}.panes{flex-direction:column}.right{width:auto;height:46%;border-left:0;border-top:1px solid var(--line)}#hero .veil{min-height:0;padding:1.6rem 2.4rem}.ms{width:16rem;margin-right:2.4rem}.foot #game{margin:0 2rem}}
+</style></head><body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true">
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M8.500 4.500L16 12l-7.500 7.500"/></symbol>
+<symbol id="i-mods" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.500M12 17.200v.1"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.300v.1"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 18V6.500A1.500 1.500 0 0 1 4.500 5H9l2.500 3h8A1.500 1.500 0 0 1 21 9.500V18a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18z"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+<symbol id="i-game" viewBox="0 0 24 24"><path d="M7.500 7h9a5 5 0 0 1 4.900 4l.6 4.500a2.400 2.400 0 0 1-4.300 1.700L15.500 15h-7l-2.200 2.200A2.400 2.400 0 0 1 2 15.500L2.600 11a5 5 0 0 1 4.900-4zM8 9.500v3M6.500 11h3M16 11v.1"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.700v.1"/></symbol>
+<symbol id="i-log" viewBox="0 0 24 24"><path d="M6 3h8.500L19 7.500V21H6zM14 3v5h5M9 12h7M9 16h7"/></symbol>
+</svg>
+<div id="win">
+<header id="top" class="glass"><div class="veil">
+<svg id="logo" viewBox="0 0 512 512" aria-hidden="true"><path d="M43 142h120v13c-24 2-32 7-27 20l58 139 51-126c8-20 4-31-31-33v-13h89v13c-19 3-29 10-37 29l-77 184h-32L82 184c-9-22-17-27-39-29zM335 142h124v13c-28 2-34 8-34 24v149c0 16 6 22 34 24v13H335v-13c28-2 35-8 35-24V179c0-16-7-22-35-24z"/></svg>
+<h1 aria-label="VI Script Loader">SCRIPT<br>LOADER</h1>
+<!-- another tab: one more button here and one more .view with id "view-<name>" below; keys follow by themselves -->
+<nav id="tabs" role="tablist"><i class="k" aria-hidden="true">L1</i><button class="tab" role="tab" data-f data-tab="mods" aria-selected="true"><svg><use href="#i-mods"/></svg>Mods</button><button class="tab" role="tab" data-f data-tab="settings" aria-selected="false"><svg><use href="#i-log"/></svg>Log</button><i class="k" aria-hidden="true">R1</i></nav>
+<div id="pill" role="status"><svg><use href="#i-game"/></svg><span class="now"><span id="lead">GTA VI</span><span id="state">Loading…</span></span></div>
+</div></header>
+<div id="err" class="note red" role="alert" hidden><svg><use href="#i-stop"/></svg><p id="told"></p></div>
+<div id="crash" class="note red" role="alert" hidden><svg><use href="#i-stop"/></svg><p id="why"></p><button id="ok" class="btn" data-f>OK</button></div>
+
+<div id="views">
+<main id="view-mods" class="view open" role="tabpanel">
+<div id="clash" role="status"></div>
+<div class="panes">
+<section id="full" class="pane left"><div class="head"><span>Name</span><span>On</span></div><div id="list" class="scroll" data-zone></div></section>
+<section id="info" class="pane right new"><div id="hero" class="glass"><div class="veil"><div class="txt"><h2 id="who"></h2><p id="how"></p></div></div></div><div id="sets" class="scroll" data-zone></div></section>
+<section id="empty" class="none" hidden><svg><use href="#i-folder"/></svg><h2>No mods yet</h2><p>Copy a mod folder to <code id="dir"></code> with FTP.</p></section>
+</div>
+<footer id="foot" class="foot"><p id="count"></p><p id="game"></p><p class="dev">Darkjt <span class="ver"></span></p></footer>
+</main>
+
+<main id="view-settings" class="view" role="tabpanel"><div class="panes">
+<section class="pane left"><div class="scroll cards" data-zone>
+<h3>VISL</h3>
+<div class="row"><svg><use href="#i-folder"/></svg><span class="name">Mods folder</span><span class="val" id="folder"></span></div>
+<div class="row"><svg><use href="#i-info"/></svg><span class="name">Version</span><span class="val" id="version"></span></div>
+<h3>GTA VI</h3>
+<div class="row"><svg><use href="#i-info"/></svg><span class="name">Game version</span><span class="val" id="gver"></span></div>
+<div class="row"><svg><use href="#i-game"/></svg><span class="name">Game</span><div class="val"><p id="state2"></p><p id="game2"></p></div></div>
+</div></section>
+<section class="pane right"><div class="cap"><svg><use href="#i-log"/></svg>Log</div><div id="log" class="scroll" tabindex="0" data-zone data-f></div></section>
+</div>
+<footer class="foot"><p class="dev">Darkjt <span class="ver"></span></p></footer></main>
+</div></div>
+<script>
+"use strict";
+const $=i=>document.getElementById(i),all=(e,q)=>Array.prototype.slice.call(e.querySelectorAll(q)),now=()=>Date.now();
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const said=new Map(),say=(i,t)=>{t=t||"";if(said.get(i)!==t){said.set(i,t);$(i).textContent=t}},see=(e,on)=>{if(e.hidden===!!on)e.hidden=!on};      // touch the page only for a real change
+const icon=n=>{const N="http://www.w3.org/2000/svg",s=document.createElementNS(N,"svg"),u=document.createElementNS(N,"use");u.setAttribute("href","#i-"+n);s.appendChild(u);return s};
+const HEAD={method:"POST",headers:{"X-VISL":"1"}},NONE=["",""];
+let data=null,chosen="",tab="mods",pop=null;const rows=new Map();
+
+/* ---- one request at a time; each has 10 s ---- */
+let line=Promise.resolve(),open_=0;
+function ask(url,o){
+  open_++;const p=line.then(()=>{const c=window.AbortController?new AbortController():null,h=Object.assign({},o);if(c)h.signal=c.signal;let t;
+    const slow=new Promise((a,b)=>{t=setTimeout(()=>{b(Error("slow"));if(c)c.abort()},10000)});
+    return Promise.race([fetch(url,h).then(r=>r.text().then(x=>({ok:r.ok,code:r.status,text:x}))),slow]).then(x=>{clearTimeout(t);return x},e=>{clearTimeout(t);throw e})});
+  line=p.then(()=>{open_--},()=>{open_--});return p}
+
+/* ---- what VISL says ---- */
+let sent=0,seen=0,last="",dead=false,hold=0;
+function call(url,o){
+  const n=++sent;if(o)seen=n;                               // an answer older than a press does not count
+  return ask(url,o).then(r=>{
+    if(!r.ok&&o){tell(r.code===500?"The change could not be saved.":"VISL did not take the change.");if(n>=seen&&data){last="";show(data)}return}
+    if(!r.ok)throw Error("no");if(n<seen)return;seen=n;const back=dead;dead=false;if(now()>hold)tell("");
+    if(r.text===last&&!back)return;last=r.text;show(JSON.parse(r.text))
+  }).catch(()=>{if(n<seen)return;dead=true;last="";if(data)show(data);else for(const i of["full","info","foot"])see($(i),false);tell("VISL does not answer. Send the payload again.");pill("No answer","bad")})}
+function tell(t){hold=t&&!dead?now()+6000:0;say("told",t);see($("err"),t)}
+let look_="";function pill(t,c){const m=/^GTA VI is running: (.+)$/.exec(t);say("lead",m?"GTA VI running":c==="bad"?"VISL":"GTA VI");say("state",m?m[1]:t==="Waiting for GTA VI"?"Not running":/^GTA VI is /.test(t)?t[10].toUpperCase()+t.slice(11):t);if(look_!==c)$("pill").className=look_=c}
+function poll(){if(!document.hidden&&!open_)call("/api/status")}
+
+function show(d){
+  const at=document.activeElement,zone=at&&at!==document.body?at.closest("[data-zone]"):null,ok=at===$("ok");
+  data=d;if(!dead)pill(d.state,/problem|update|could not|Another game/.test(d.state)?"odd":/running:/.test(d.state)?"run":"");
+  say("state2",d.state);say("game2",d.game);say("game",d.game);say("why",d.crash);see($("crash"),d.crash);say("folder",d.folder);say("dir",d.folder);say("version",d.version||"Unknown");for(const e of document.querySelectorAll(".ver"))if(e.textContent!==d.version)e.textContent=d.version||"";say("gver",d.game_version||"Unknown");
+  clashes(d.clash);if(tab==="settings")log(d.log);list(d);
+  if(ok&&!d.crash||at!==document.body&&document.activeElement===document.body)enter(zone)}
+let warned="[]";
+function clashes(c){const k=JSON.stringify(c);if(k===warned)return;warned=k;const b=$("clash");b.textContent="";
+  for(const t of c){const p=el("div","note amb");p.appendChild(icon("warn"));p.appendChild(el("p","",t));b.appendChild(p)}requestAnimationFrame(size)}
+function size(){const b=$("clash");if(b.scrollHeight>b.clientHeight+2){b.tabIndex=0;b.setAttribute("data-f","")}else{b.removeAttribute("tabindex");b.removeAttribute("data-f")}}
+/* the log: only while its tab is open; new lines go to the end, old ones leave at the top */
+let had=[],end=true;
+function log(l){l=l.slice(-200);const p=$("log");let s=0;while(s<had.length&&(had[s]!==l[0]||had[had.length-1]!==l[had.length-1-s]))s++;
+  const keep=had.length-s;if(!s&&keep===l.length)return;for(let i=0;i<s;i++)p.firstChild.remove();
+  const f=document.createDocumentFragment();for(let i=keep;i<l.length;i++)f.appendChild(el("div","",l[i]));p.appendChild(f);had=l;if(end)requestAnimationFrame(()=>{p.scrollTop=1e7})}
+$("log").addEventListener("scroll",()=>{const p=$("log");if(p.clientHeight)end=p.scrollTop+p.clientHeight>p.scrollHeight-40},{passive:true});
+
+/* ---- the list ---- */
+function make(id){
+  const r=el("div","mod"),p=el("button","pick"),s=el("button","sw");p.tabIndex=-1;const g=icon("next");g.setAttribute("class","go");p.appendChild(g);p.appendChild(el("b","cut",id));
+  s.setAttribute("role","switch");s.setAttribute("aria-label",id);s.setAttribute("data-f","");s.appendChild(el("span"));r._t=el("span","ms");r._t.appendChild(document.createTextNode(""));r._t.appendChild(el("i"));r._s=s;r._id=id;r._k="";r._on=null;
+  r.appendChild(p);r.appendChild(r._t);r.appendChild(s);p.onclick=()=>{p.focus();pick(id)};
+  s.onclick=()=>{s.focus();pick(id);if(r._off)return;turn(r,!r._on);r._k="";call("/api/set?on="+(r._on?1:0)+"&id="+encodeURIComponent(id),HEAD)};
+  r.addEventListener("focusin",()=>pick(id));return r}
+function turn(r,on){if(r._on===on)return;r._on=on;r._s.setAttribute("aria-checked",on);r.classList.toggle("isn",on);if(chosen===r._id)about()}
+const timeOf=id=>data.time[id]||NONE,FPS={heavy:"May lower FPS",slow:"Lowers FPS"};
+function list(d){
+  const box=$("list"),n=d.mods.length,ids=new Set();let on=0,next=box.firstChild,i=0,place=0;
+  see($("full"),n);see($("info"),n);see($("empty"),!n);see($("foot"),true);
+  for(const m of d.mods)ids.add(m.id);
+  rows.forEach((r,id)=>{if(id===chosen)place=i;i++;if(!ids.has(id)){if(next===r)next=r.nextSibling;r.remove();rows.delete(id)}});
+  for(const m of d.mods){
+    let r=rows.get(m.id);if(!r)rows.set(m.id,r=make(m.id));if(r===next)next=next.nextSibling;else box.insertBefore(r,next);
+    const t=timeOf(m.id),k=m.on+"|"+m.scripts+"|"+t[1];if(m.on)on++;if(k===r._k)continue;r._k=k;
+    turn(r,m.on);const off=!m.scripts&&!m.on,x=m.scripts?"":"No script found",w=m.scripts?t[1]:"";
+    if(r._off!==off){r._off=off;r._s.setAttribute("aria-disabled",off)}
+    if(r._x!==x)r._t.firstChild.data=r._x=x;if(r._w!==w){r._w=w;const i=r._t.lastChild;i.className=w;i.textContent=FPS[w]||""}}
+  say("count",n?n+(n===1?" mod":" mods"):"");
+  if(!n){chosen="";clear();return}
+  if(ids.has(chosen)){about();const m=mod();if(m.set!==had_)fill()}
+  else{const was=chosen;chosen="";pick(d.mods[was?Math.min(place,n-1):0].id)}}
+let soon=0;
+function pick(id){if(chosen===id)return;const a=rows.get(chosen),b=rows.get(id);if(a)a.classList.remove("sel");const first=!chosen;chosen=id;b.classList.add("sel");
+  $("info").classList.remove("new");say("who",id);about();clear();const rest=()=>{fill()};clearTimeout(soon);if(first)rest();else soon=setTimeout(rest,110)}      // moving fast through the list: only names
+const mod=()=>data.mods.filter(m=>m.id===chosen)[0];
+let isn=null;
+function about(){const r=rows.get(chosen),m=mod();if(!m||!r)return;const on=r._on===null?m.on:r._on,t=timeOf(chosen);
+  say("how",!m.scripts?"No script found":!on?"Off":FPS[t[1]]?"On, "+FPS[t[1]].replace(/^./,c=>c.toLowerCase()):"On");if(isn!==on){isn=on;$("info").classList.toggle("isn",on)}}
+
+/* ---- the settings of the chosen mod ---- */
+let shape="",ctl=[],quiet=0,held=false,later=0,typing=null,had_=null;
+function clear(){close();clearTimeout(later);quiet=0;had_=null;if(shape){shape="";ctl=[];$("sets").textContent="";$("sets").scrollTop=0}}
+function fill(){
+  const id=chosen,m=mod();if(!m)return;had_=m.set;if(!m.set)return draw({});
+  ask("/api/settings?"+encodeURIComponent(id)).then(r=>{if(r.ok&&id===chosen)draw(JSON.parse(r.text))}).catch(()=>{})}
+function draw(d){
+  const k="s"+JSON.stringify(d,(n,v)=>n==="value"?undefined:v),p=$("sets");let n=0;
+  if(k===shape){if(now()>=quiet&&!held)for(const s in d)for(const o of d[s])ctl[n++](o.value);return}
+  if(held||typing||pop){clearTimeout(later);later=setTimeout(fill,900);return}
+  const at=document.activeElement,f=p.contains(at)?at.getAttribute("data-k"):null;shape=k;ctl=[];p.textContent="";
+  for(const s in d){let sec="";for(const o of d[s]){if(o.section&&o.section!==sec){sec=o.section;p.appendChild(el("h3","",sec))}p.appendChild(row(s,o))}}
+  if(!ctl.length)p.appendChild(el("p","","No settings to show"));
+  if(f!==null){const e=all(p,"[data-k]").filter(e=>e.getAttribute("data-k")===f)[0];if(e)go(e);else enter(p)}}
+function put(s,o,v){quiet=now()+850;clearTimeout(later);later=setTimeout(fill,900);
+  ask("/api/choose?"+[s,o.id,v].map(encodeURIComponent).join("&"),HEAD).then(r=>{if(!r.ok)tell("VISL did not take the change.")}).catch(()=>{})}
+function row(s,o){
+  const r=el("div","row");let e,set;r.appendChild(el("span","name",o.name));
+  if(o.kind==="switch"){let on=null;e=el("button","sw");e.setAttribute("role","switch");e.appendChild(el("span"));set=v=>{v=!!v;if(v!==on)e.setAttribute("aria-checked",on=v)};
+    e.onclick=()=>{e.focus();set(!on);put(s,o,on?1:0)};r.appendChild(e)}
+  else if(o.kind==="choice"){let is;e=el("button","box");const t=el("span","cut");e.setAttribute("aria-haspopup","listbox");e.appendChild(t);e.appendChild(icon("down"));set=v=>{if(v!==is)t.textContent=is=v};
+    e.onclick=()=>{e.focus();open(e,o.choices,is,v=>{set(v);put(s,o,v)})};r.appendChild(e)}
+  else if(o.kind==="slider"){const w=el("div","range"),v=el("output");let t=0;e=el("input");e.type="range";e.min=o.min;e.max=o.max;e.step=o.step||1;
+    const paint=x=>{v.textContent=x;e.style.setProperty("--p",(o.max>o.min?(e.value-o.min)/(o.max-o.min)*100:0)+"%")};let is;set=x=>{if(x!==is||+e.value!==+x){is=x;e.value=x;paint(x)}};
+    e.oninput=()=>{quiet=now()+1500;paint(e.value)};e.onchange=()=>{clearTimeout(t);is=null;put(s,o,e.value)};e.onmousedown=e.ontouchstart=()=>{held=true};
+    e._step=(d,fast)=>{const b=e.value,a=+e.step,g=fast&&(o.max-o.min)/a>100?Math.round((o.max-o.min)/a/50)*a:a;e.value=+(+b+d*g).toFixed(6);if(e.value===b)return false;e.oninput();clearTimeout(t);t=setTimeout(e.onchange,250);return true};
+    w.appendChild(e);w.appendChild(v);r.appendChild(w)}
+  else{let was="";e=el("input","box");e.type="text";e.maxLength=200;e.readOnly=true;      // read only until pressed, so that moving over it opens no keyboard
+    set=v=>{v=v===undefined?"":String(v);if(typing!==e&&e.value!==v)e.value=v};
+    e._edit=()=>{if(typing===e)return;was=e.value;e.blur();e.readOnly=false;typing=e;e.focus();e.select()};
+    e._done=keep=>{if(typing!==e)return;typing=null;e.readOnly=true;if(!keep)e.value=was;else if(e.value!==was)put(s,o,e.value)};
+    e.onclick=e._edit;e.onblur=()=>e._done(true);r.appendChild(e)}
+  set(o.value);ctl.push(set);e.setAttribute("aria-label",o.name);e.setAttribute("data-f","");e.setAttribute("data-k",s+"/"+o.id);return r}
+["mouseup","touchend","touchcancel"].forEach(t=>window.addEventListener(t,()=>{held=false}));
+
+/* ---- the open list of a choice ---- */
+function open(from,names,value,done){
+  close();const shut=el("div"),p=el("div","pop"),b=el("div","in"),r=from.getBoundingClientRect(),h=innerHeight,u=r.height/4.8;shut.id="shut";shut.onclick=()=>close(true);b.setAttribute("role","listbox");
+  for(const n of names){const c=el("button","",n);c.setAttribute("role","option");c.setAttribute("aria-selected",n===value);c.onclick=()=>{close(true);if(n!==value)done(n)};b.appendChild(c)}
+  const below=h-r.bottom-5.4*u,above=r.top-5.4*u,want=Math.min(names.length*5.2+1.8,44)*u,down=below>=want||below>=above;
+  p.style.width=r.width+"px";p.style.left=r.left+"px";b.style.maxHeight=(down?Math.min(below,44*u):Math.min(above,44*u))+"px";if(down)p.style.top=r.bottom+.6*u+"px";else p.style.bottom=h-r.top+.6*u+"px";
+  p.appendChild(b);document.body.appendChild(shut);document.body.appendChild(p);pop={p,shut,from};go(b.querySelector("[aria-selected=true]")||b.firstChild)}
+function close(back){if(!pop)return;const o=pop;pop=null;o.p.remove();o.shut.remove();if(back)o.from.focus()}
+window.addEventListener("resize",()=>{close(true);size()});
+
+/* ---- tabs ---- */
+const tabs=all($("tabs"),".tab"),nameOf=b=>b.getAttribute("data-tab");
+function turnTo(t){if(t===tab)return;close();tab=t;for(const b of tabs){const on=nameOf(b)===t;b.setAttribute("aria-selected",on);$("view-"+nameOf(b)).classList.toggle("open",on)}
+  if(t==="settings"&&data){log(data.log);if(end)requestAnimationFrame(()=>{$("log").scrollTop=1e7})}if(t==="mods"&&data&&chosen)fill()}
+for(const b of tabs)b.onclick=()=>{b.focus();turnTo(nameOf(b))};
+$("ok").onclick=()=>call("/api/seen",HEAD);
+
+/* L1 and R1 come as F5 and F6 in the PS5's browser */
+function side(d){if(typing)typing._done(true);const n=tabs.findIndex(b=>nameOf(b)===tab),b=tabs[(n+d+tabs.length)%tabs.length];turnTo(nameOf(b));go(b)}
+
+/* ---- keys: up/down inside a part, left/right between the parts, up from the first one to the tabs ---- */
+const there=e=>!!e&&document.contains(e)&&!e.closest("[hidden],.view:not(.open)");
+const items=z=>z.hasAttribute("data-f")?[z]:all(z,"[data-f]");
+const zones=()=>all($("view-"+tab),"[data-zone]").filter(z=>there(z)&&items(z).length);
+const upper=()=>[tabs.filter(b=>nameOf(b)===tab)[0]].concat([$("ok"),$("clash")].filter(e=>e.hasAttribute("data-f")&&there(e)));
+function go(e){if(!e)return false;e.focus();const s=e.closest(".scroll,.in");
+  if(s&&s!==e){const a=(e.closest(".mod,.row")||e).getBoundingClientRect(),b=s.getBoundingClientRect(),m=a.height*.6;
+    if(items(s)[0]===e)s.scrollTop=0;else if(a.top<b.top+m)s.scrollTop-=b.top+m-a.top;else if(a.bottom>b.bottom-m)s.scrollTop+=a.bottom-b.bottom+m}
+  return true}
+function enter(z){if(!z||!there(z)||!items(z).length)z=zones()[0];if(!z)return go(upper()[0]);const i=items(z),r=z.id==="list"&&rows.get(chosen);return go(r?r._s:i.indexOf(z._last)<0?i[0]:z._last)}
+document.addEventListener("focusin",e=>{const z=e.target.closest("[data-zone]");if(z)z._last=e.target});
+const KEY={37:"Left",38:"Up",39:"Right",40:"Down",13:"Enter",27:"Esc"},NAME={ArrowLeft:"Left",ArrowUp:"Up",ArrowRight:"Right",ArrowDown:"Down",Enter:"Enter",Escape:"Esc"};
+function rub(e,d,again){const y=e.scrollTop;e.scrollTop+=d*e.clientHeight*.25;return e.scrollTop!==y||again}
+function key(k,again){
+  const at=document.activeElement;
+  if(pop){const i=all(pop.p,"button"),n=i.indexOf(at);if(k==="Up"||k==="Down")go(i[Math.min(Math.max(n+(k==="Up"?-1:1),0),i.length-1)]);else if(k!=="Enter")close(true);else if(!again){if(n>=0)at.click();else close(true)}return true}
+  if(typing&&typing===at){if(k==="Left"||k==="Right")return false;at._done(k!=="Esc");if(k==="Enter"||k==="Esc")return true}
+  if(k==="Esc")return false;
+  if(k==="Enter"){if(again)return true;if(at._edit){at._edit();return true}if(at.className==="pick"){at.parentNode._s.click();return true}return false}
+  if(!at||at===document.body||!there(at))return enter(null);
+  const d=k==="Left"||k==="Up"?-1:1,side=k==="Left"||k==="Right",z=at.closest("[data-zone]");
+  if(!z){
+    const t=tabs.indexOf(at);if(side){const b=t>=0&&tabs[t+d];if(b){turnTo(nameOf(b));go(b)}return true}
+    if(at.id==="clash"&&rub(at,d,again))return true;const up=upper(),n=(t>=0?0:up.indexOf(at))+d;return n<0||(n<up.length?go(up[n]):enter(null))}
+  if(side){if(at._step&&(at._step(d,again)||again||d>0))return true;const b=at.parentNode.className==="seg"&&(d<0?at.previousElementSibling:at.nextElementSibling);if(b)return go(b);
+    const l=zones(),y=l[l.indexOf(z)+d];if(y)enter(y);return true}
+  const top=()=>again||go(upper().pop());
+  if(z===at)return rub(at,d,again)||d>0||top();
+  const me=at.className==="pick"?at.parentNode._s:at,i=items(z).filter(e=>e===me||e.parentNode!==me.parentNode||e.parentNode.className!=="seg"),n=i.indexOf(me)+d;
+  if(n<0)return top();if(n<i.length)go(i[n]);return true}
+document.addEventListener("keydown",e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;const c=e.keyCode,h=c===116||c===33?-1:c===117||c===34?1:0;note("key "+c+" "+e.key+(e.repeat?" again":""));if(h){e.preventDefault();if(!e.repeat)side(h);return}const k=NAME[e.key]||KEY[e.keyCode];if(k&&key(k,e.repeat))e.preventDefault()});
+
+/* how smooth it is here: the frames of the 0.8 s after a press, scroll or tab, 60 lines at most, into page.txt beside the log. Nothing runs in between */
+let told=0,bits=[],timing=false;
+function note(t){if(told>=60)return;told++;bits.push(t);if(bits.length===1)setTimeout(()=>{const b=bits.join(" | ");bits=[];if(!document.hidden)ask("/api/page?"+encodeURIComponent(b.slice(0,900)),HEAD).catch(()=>{})},2500)}
+function frames(why){if(timing||told>=60)return;timing=true;const t0=performance.now();let l=t0,n=0,m=0;const f=()=>{const t=performance.now();n++;m=Math.max(m,t-l);l=t;if(t-t0<800)requestAnimationFrame(f);else{timing=false;note(why+": "+Math.round(n*1000/(t-t0))+" fps, longest "+Math.round(m)+" ms")}};requestAnimationFrame(f)}
+["keydown","click","scroll"].forEach(t=>window.addEventListener(t,e=>frames(t+(e.target.id?" "+e.target.id:"")),{capture:true,passive:true}));
+note("page "+innerWidth+"x"+innerHeight+" x"+devicePixelRatio+", "+navigator.userAgent);
+
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){poll();if(data&&chosen)fill()}});
+if(document.hidden)call("/api/status");else poll();setInterval(poll,3000);
+</script></body></html>
