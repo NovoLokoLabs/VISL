@@ -326,6 +326,13 @@ inline std::string json() {
     return r + "]}";
 }
 
+inline void last_list() { // the list of the last time, at once: the new one may take a while. Under g_m
+    std::string t;
+    std::map<std::string, Row> n;
+    if (g_loaded || !read_file(home() + "/list.json", t) || !parse(t, n)) return;
+    g_rows.swap(n);
+    g_loaded = true;
+}
 inline std::string load_list() {
     std::string t;
     const fetch::Result r = fetch::text(g_list_url, 4 << 20, t);
@@ -563,6 +570,7 @@ inline bool answer(const std::string &how, const std::string &url, const std::st
         bool ask;
         {
             std::lock_guard<std::mutex> l(g_m);
+            last_list();
             const long long now = time(nullptr);
             if ((ask = !g_asked || now - g_asked > 600 || now < g_asked))
                 g_asked = now; // new every 10 minutes while the tab is open

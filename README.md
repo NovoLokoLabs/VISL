@@ -65,7 +65,7 @@ Open the VISL icon on the home screen, or go to `http://<PS5-IP>:9470` in any br
 
 - **New mods start off.** Turn mods on or off *before* you start the game.
 - **Settings are kept.** You can change them while the game is closed. The mod gets them the next time it runs.
-- **Speed labels** show the script time of a mod: **May lower FPS** from 1 ms a frame, **Lowers FPS** above 3 ms.
+- **Speed labels** show the script time of a mod: **May lower FPS** from 5 ms a frame, **Lowers FPS** from 10 ms. Short peaks, like an open menu, do not count.
 - **Clash warning:** the app tells you when two mods want the same thing, such as the same game file or the weather.
 
 With no mod turned on, VISL does not touch the game.

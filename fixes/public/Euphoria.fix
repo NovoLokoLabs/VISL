@@ -56,6 +56,71 @@ find
 with
 |
 
+fix the menu comes back without a gap
+in Euphoria/agiis_euphoria
+find
+|		on_close = function()
+|			M.sub = nil
+|			if not M.no_reopen then
+|				M.queue(M.open_page)
+|			end
+|		end })
+with
+|		on_close = function()
+|			M.sub = nil
+|			if not M.no_reopen then
+|				M.open_page() -- VISL: in the same frame
+|			end
+|		end })
+find
+|		local reopen = not M.no_reopen
+|		M.queue(function()
+|			fn(yes)
+|			if reopen then
+|				M.open_page()
+|			end
+|		end)
+|	end)
+with
+|		local reopen = not M.no_reopen
+|		if reopen then
+|			M.open_page()
+|		end
+|		M.queue(function()
+|			fn(yes)
+|			if reopen then
+|				M.open_page()
+|			end
+|		end)
+|	end)
+find
+|			M.queue(function()
+|				Sv.save(text)
+|				M.open_page()
+|			end)
+with
+|			M.open_page()
+|			M.queue(function()
+|				Sv.save(text)
+|				M.open_page()
+|			end)
+find
+|			M.in_kb = false
+|			M.sub = nil
+|			if not M.no_reopen then
+|				M.queue(M.open_page)
+|			end
+|		end })
+|	M.sub = kb
+with
+|			M.in_kb = false
+|			M.sub = nil
+|			if not M.no_reopen then
+|				M.open_page()
+|			end
+|		end })
+|	M.sub = kb
+
 fix controller texts
 in Euphoria/agiis_euphoria
 find

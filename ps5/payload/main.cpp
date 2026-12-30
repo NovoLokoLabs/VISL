@@ -717,6 +717,18 @@ static bool work_memory() {
     }
     return false;
 }
+// The SDK looks the memory up in the game's own list, which the game may be changing right then: a "no" can be wrong
+// (2026-12-30: no mods started), so it is asked again.
+static int run_rights(uint64_t at, uint64_t n, int most = 40) {
+    int e = -1, i = 0;
+    for (; i < most; i++) {
+        if (i) usleep(50000);
+        e = kernel_mprotect(g_pid, (intptr_t)at, n, 7);
+        if (!e) break;
+    }
+    if (i) logf("rights for %llx: %s after %d tries", (unsigned long long)at, e ? "refused" : "given", e ? i : i + 1);
+    return e;
+}
 static bool own_memory() {
     static const char *const K[] = {"libkernel.sprx", "libkernel_web.sprx", "libkernel_sys.sprx", 0};
     uint8_t b;
@@ -737,7 +749,9 @@ static bool own_memory() {
             return false;
         }
     }
-    const int mp = kernel_mprotect(g_pid, (intptr_t)at, VM_SIZE, 7);
+    uint32_t was = 0;
+    if (there) rd(SH(magic), &was, 4);
+    const int mp = run_rights(at, VM_SIZE, was == VM_MAGIC ? 1 : 40);
     if (!there && !touch(at, VM_SIZE)) return false;
     logf("own memory %llx, %u KB%s, protect %d", (unsigned long long)at, VM_SIZE >> 10, there ? " (from before)" : "",
          mp);
@@ -1437,7 +1451,7 @@ static bool
 big_run_rights(uint64_t at,
                uint64_t n) { // may code run there? The kernel's note is set first; a page that was there before has its
                              // own mark (the top bit of its entry), taken off in our own new range only
-    const int mp = kernel_mprotect(g_pid, (intptr_t)at, n, 7);
+    const int mp = run_rights(at, n, 4);
     int changed = 0, pages = 0;
     uint64_t first = 0;
     for (uint64_t a = at; a < at + n;) {
