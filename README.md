@@ -7,13 +7,13 @@
 
 **VISL (VI Script Loader) runs GTA VI script mods and native mods on a jailbroken PS5.**
 
-[Install](#install) · [Use the app](#use-the-app) · [Add mods](#add-mods) · [Make mods](#make-mods) · [Status](#status) · [Docs](#documentation) · [Credits](#credits)
+[Install](#install) · [Use the app](#use-the-app) · [Community mods](#community-mods) · [Add mods](#add-mods) · [Make mods](#make-mods) · [Status](#status) · [Docs](#documentation) · [Credits](#credits)
 
 </div>
 
 ---
 
-Add mods to your game and turn them on and off in the built-in app. You can also make your own with Luau or C++, or port PC mods to the PS5.
+Download community mods or add your own, and turn them on and off in the built-in app. You can also make your own with Luau or C++, or port PC mods to the PS5.
 
 ## What you need
 
@@ -69,6 +69,25 @@ Open the VISL icon on the home screen, or go to `http://<PS5-IP>:9470` in any br
 - **Clash warning:** the app tells you when two mods want the same thing, such as the same game file or the weather.
 
 With no mod turned on, VISL does not touch the game.
+
+## Community mods
+
+The **Community** tab has mods you can download right in the app, with a picture, a description and how to use each one. They come from [VISL-Community](https://github.com/Darkjt9/VISL-Community).
+
+1. Close GTA VI and open the **Community** tab.
+2. Choose a mod and press **Download**.
+3. Turn it on in the **Mods** tab, then start the game.
+
+Updates show up in the same tab. Your PS5 needs an internet connection for this.
+
+| Mod | What it does | Original author |
+| :--- | :--- | :--- |
+| **VI-Emotes** | An emote wheel with dances and music | [skicarver522](https://github.com/skicarver522/VI-Emotes) |
+| **Agii's Euphoria** | People react to shots, punches and cars the way hurt people do | [Agnar](https://github.com/Agnaren/agiis-euphoria) |
+| **Open All Interiors** | Opens places the story keeps shut | [AvixWinner](https://github.com/AvixWinner/open-all-interiors) |
+| **District Logos** | Shows the logo of a district every time you enter it | [clemthohere](https://github.com/clemthohere/district-logos-always) |
+
+**Made a mod?** Share it with a pull request, with your own cover picture. The [guide](https://github.com/Darkjt9/VISL-Community#share-your-mod) shows how.
 
 ## Add mods
 
