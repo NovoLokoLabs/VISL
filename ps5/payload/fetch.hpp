@@ -80,12 +80,11 @@ inline mbedtls_x509_crt *roots() { // made once, kept
 }
 
 // ---- where a host is. Many consoles use a DNS server of their own (nanoDNS and the like); when that one does not run,
-// no name is found. Then a public one is asked, for GitHub's names only. The certificate is checked after that as
-// always.
-using Places = std::vector<uint32_t>; // IPv4, as in sockaddr_in
-inline bool g_own_dns = true;         // tests: false = the console's own DNS does not answer
-inline std::atomic<long long> g_public_first{
-    0}; // until then the public one is asked first: waiting for the other takes long
+// no name is found, and waiting for it takes long. So a public one is asked first, for GitHub's names only; on a
+// network that blocks those, the console's own. The certificate is checked after that as always.
+using Places = std::vector<uint32_t>;              // IPv4, as in sockaddr_in
+inline bool g_own_dns = true, g_public_dns = true; // tests: false = it does not answer
+inline std::atomic<long long> g_own_first{0}; // until then the own one is asked first: the public ones are blocked here
 inline void add_place(Places &p, uint32_t ip) {
     const unsigned top = ntohl(ip) >> 24;
     if (!top || top == 127 || p.size() >= 8) return; // a blocker's answer
@@ -142,7 +141,7 @@ inline std::string dns_ask(const std::string &host, unsigned id) {
     return q + std::string("\0\0\1\0\1", 5);
 }
 inline void public_dns(const std::string &host, Places &p) {
-    if (!may(host)) return;
+    if (!g_public_dns || !may(host)) return;
     for (const unsigned char *s : {(const unsigned char *)"\1\1\1\1", (const unsigned char *)"\10\10\10\10",
                                    (const unsigned char *)"\11\11\11\11"}) {
         const int fd = (int)::socket(AF_INET, SOCK_DGRAM, 0);
@@ -170,12 +169,12 @@ inline void public_dns(const std::string &host, Places &p) {
 inline Places places(const std::string &host) {
     Places p;
     const long long now = time(nullptr);
-    const bool first = now < g_public_first && g_public_first - now <= 600;
-    if (first) public_dns(host, p);
-    if (p.empty()) own_dns(host, p);
-    if (p.empty() && !first) {
-        public_dns(host, p);
-        if (!p.empty()) g_public_first = now + 600;
+    const bool own = now < g_own_first && g_own_first - now <= 600;
+    if (own) own_dns(host, p);
+    if (p.empty()) public_dns(host, p);
+    if (p.empty() && !own) {
+        own_dns(host, p);
+        if (!p.empty()) g_own_first = now + 600;
     }
     return p;
 }
