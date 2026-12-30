@@ -13,7 +13,7 @@
 
 ---
 
-Download community mods or add your own, and turn them on and off in the built-in app. You can also make your own with Luau or C++, or port PC mods to the PS5.
+Add mods to your game and turn them on and off in the built-in app. You can also make your own with Luau or C++, or port PC mods to the PS5.
 
 ## What you need
 
