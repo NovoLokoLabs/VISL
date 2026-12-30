@@ -1,5 +1,6 @@
 // VISL: the small web server. One request at a time, only small answers.
 #pragma once
+#include "community.hpp"
 #include "mods.hpp"
 #ifdef _WIN32
 #include <winsock2.h>
@@ -21,6 +22,10 @@ typedef socklen_t slen;
 #else
 #define SF 0
 #endif
+inline bool web_more(const std::string &q, Reply &r) { // the Community tab
+    const size_t a = q.find(' '), b = a == std::string::npos ? a : q.find(' ', a + 1);
+    return b != std::string::npos && community::answer(q.substr(0, a), q.substr(a + 1, b - a - 1), q, r);
+}
 inline void limit(int s, int sec) {
 #ifdef _WIN32
     DWORD t = sec * 1000;
@@ -58,7 +63,8 @@ inline void web_one(int c) {
         q.append(b, n);
     }
     if (q.find("\r\n\r\n") != std::string::npos) {
-        Reply r = answer(q);
+        Reply r;
+        if (!web_more(q, r)) r = answer(q);
         char h[256];
         int n = snprintf(
             h, sizeof h,

@@ -1,0 +1,1 @@
+[{"id":"party","name":"People dance with you","kind":"switch","value":true},{"id":"volume","name":"Music volume (%)","kind":"slider","value":100,"min":0,"max":150,"step":10}]

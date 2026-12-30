@@ -2012,8 +2012,27 @@ static bool install() {
 #include "anims.hpp"
 #include "fixes.hpp"
 #include "textures.hpp"
+extern "C" const char visl_own_fixes[];
+extern "C" const unsigned visl_own_fixes_len; // name, 0, size, 0, text; one after the other
+static void own_fixes() {
+    sets::g_own_fixes.clear();
+    for (size_t i = 0; i < visl_own_fixes_len;) {
+        const std::string name = visl_own_fixes + i;
+        i += name.size() + 1;
+        const std::string size = visl_own_fixes + i;
+        i += size.size() + 1;
+        const size_t n = strtoul(size.c_str(), nullptr, 10);
+        sets::g_own_fixes.push_back({name, std::string(visl_own_fixes + i, n)});
+        i += n;
+    }
+}
 static void load_fixes() {
     auto a = std::make_shared<fixes::All>();
+    for (auto &f : sets::g_own_fixes)
+        if (ends(f.first, ".fix") && !community::exists(g_dir + "/fixes/" + f.first)) {
+            std::string e;
+            if (!fixes::parse(f.second, *a, e)) logf("%s: %s", f.first.c_str(), e.c_str());
+        }
     for (auto &f : ls(g_dir + "/fixes"))
         if (ends(f, ".fix")) {
             std::string t, e;
@@ -3426,6 +3445,14 @@ static void end_older() { // a newer VISL takes over from the one that is runnin
         }
     free(b);
 }
+extern "C" int mbedtls_hardware_poll(void *, unsigned char *o, size_t n,
+                                     size_t *got) { // chance for the secure connection
+    FILE *f = fopen("/dev/urandom", "rb");
+    if (!f) return -1;
+    *got = fread(o, 1, n, f);
+    fclose(f);
+    return *got == n ? 0 : -1;
+}
 int main() {
     signal(SIGPIPE, SIG_IGN);
     end_older();
@@ -3451,7 +3478,10 @@ int main() {
     syscall(SYS_thr_set_name, -1, "visl.elf");
     g_log = fopen((g_dir + "/payload.log").c_str(), "w");
     title_installed();
-    logf("VISL 0.1.0, firmware %08x, game %s %s", kernel_get_fw_version(), title(), game_version().c_str());
+    logf("VISL 0.2.0, firmware %08x, game %s %s", kernel_get_fw_version(), title(), game_version().c_str());
+    own_fixes(); // before anything reads them
+    community::game_open = [] { return find_game() > 0; };
+    community::say = [](const char *t) { logf("%s", t); };
     load_enabled();
     load_crash();
     load_fixes();

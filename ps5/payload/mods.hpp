@@ -611,6 +611,9 @@ inline void told(const std::string &script,
     g_live.insert(script);
     if (other) store(path(script, ".json"), n);
 }
+// what comes with VISL itself for mods of the Community tab (fixes/public): file name, text. A file of the same name in
+// /data/visl/fixes is used in its place
+inline std::vector<std::pair<std::string, std::string>> g_own_fixes;
 // at the start: what the mods told the last time; for one that never ran, the list next to its fix (fixes/<script, ~
 // for />.settings)
 inline void load() {
@@ -637,6 +640,14 @@ inline void load() {
                 g_sets.emplace(n, t);
         }
     }
+    for (auto &f : g_own_fixes)
+        if (f.first.size() > 9 && !f.first.compare(f.first.size() - 9, 9, ".settings")) {
+            std::string n = f.first.substr(0, f.first.size() - 9), t = f.second;
+            for (auto &c : n)
+                if (c == '~') c = '/';
+            while (!t.empty() && isspace((unsigned char)t.back())) t.pop_back();
+            if (list(t)) g_sets.emplace(n, t);
+        }
 }
 } // namespace sets
 inline std::string sets_json(const std::string &mod) {

@@ -1,6 +1,6 @@
 # Compatibility
 
-What VISL can do, function by function. The state is that of VISL 0.1.0 with GTA VI 01.002.001.
+What VISL can do, function by function. The state is that of VISL 0.2.0 with GTA VI 01.002.001.
 
 ## Overview
 

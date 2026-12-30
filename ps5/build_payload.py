@@ -33,6 +33,15 @@ F = "-Os -DNDEBUG -fPIC -march=znver2 -ffunction-sections -fdata-sections -fexce
 os.makedirs("build/comp", exist_ok=True)
 objs = []
 jobs = []
+TLS = ["-DMBEDTLS_CONFIG_FILE=<tls_config.h>", "-Ipayload", "-I../third/mbedtls/include"]
+o = bytearray()  # small fixes and settings lists for mods of the Community tab, they come with VISL
+for p in sorted(glob.glob("../fixes/public/*")):
+    t = open(p, "rb").read().replace(b"\r", b"")
+    o += os.path.basename(p).encode() + b"\0%d\0" % len(t) + t
+open("build/own_fixes.c", "w").write(
+    "extern const char visl_own_fixes[]; extern const unsigned visl_own_fixes_len; const unsigned visl_own_fixes_len=%d; const char visl_own_fixes[]={%s,0};\n"
+    % (len(o), ",".join(str(x if x < 128 else x - 256) for x in o))
+)
 h = open("payload/page.html", "rb").read().replace(b"\r", b"")
 open("build/page.c", "w").write(
     "".join(
@@ -177,7 +186,19 @@ if subprocess.run([sys.executable, "-I", "host/loader.py", "build/visl-icon.elf"
 GF = ["payload/gamefont.cpp", "third/vise/swf_raster.cpp", "third/vise/kit_atlas.cpp"]
 jobs += [("clang", "-target", "x86_64-sie-ps5", "-fPIC", "-c", "build/kit.c", "-o", "build/comp/kit.o")]
 jobs += [
-    ("clang++", *T, *F, "-std=gnu++20", "-D__BSD_VISIBLE=1", *inc, "-c", "payload/main.cpp", "-o", "build/comp/main.o"),
+    (
+        "clang++",
+        *T,
+        *F,
+        "-std=gnu++20",
+        "-D__BSD_VISIBLE=1",
+        *inc,
+        *TLS,
+        "-c",
+        "payload/main.cpp",
+        "-o",
+        "build/comp/main.o",
+    ),
     *[
         (
             "clang++",
@@ -196,6 +217,39 @@ jobs += [
     ("clang", "-target", "x86_64-sie-ps5", "-fPIC", "-c", "build/page.c", "-o", "build/comp/page.o"),
     ("clang", "-target", "x86_64-sie-ps5", "-c", "payload/phone.S", "-o", "build/comp/phone.o"),
 ]
+# downloads for the Community tab: Mbed TLS and the root certificates
+run(sys.executable, "roots.py")
+os.makedirs("build/tls5", exist_ok=True)
+C5 = (
+    "clang",
+    "-target",
+    "x86_64-sie-ps5",
+    "-isysroot",
+    W,
+    "-isystem",
+    W + "/target/include",
+    "-Os",
+    "-DNDEBUG",
+    "-fPIC",
+    "-fno-plt",
+    "-march=znver2",
+    "-ffunction-sections",
+    "-fdata-sections",
+    "-fno-stack-protector",
+    "-w",
+    "-D__BSD_VISIBLE=1",
+)
+tls = []
+stamp = os.path.getmtime("payload/tls_config.h")
+for f in sorted(glob.glob("../third/mbedtls/library/*.c")):
+    n = "build/tls5/" + os.path.basename(f)[:-2] + ".o"
+    tls.append(n)
+    if not os.path.exists(n) or os.path.getmtime(n) < stamp:
+        jobs.append((*C5, *TLS, "-I../third/mbedtls/library", "-c", f, "-o", n))
+jobs.append((*C5, "-c", "build/own_fixes.c", "-o", "build/tls5_fixes.o"))
+tls.append("build/tls5_fixes.o")
+jobs.append((*C5, "-c", "build/roots.c", "-o", "build/tls5_roots.o"))
+tls.append("build/tls5_roots.o")
 with ThreadPoolExecutor(8) as p:
     list(p.map(lambda j: run(*j), jobs))
 # -nostartfiles + crt1.o last
@@ -221,6 +275,7 @@ e = run(
     "build/comp/phone.o",
     *["build/comp/gf_%s.o" % os.path.basename(f)[:-4] for f in GF],
     *objs,
+    *tls,
     "--sysroot",
     W,
     W + "/target/lib/crt1.o",

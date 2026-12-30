@@ -37,8 +37,8 @@ If something does not work on your setup, open an issue with your firmware, game
    nc <PS5-IP> 9021 < visl.elf
    ```
 3. Wait for the message **VISL ready**.
-4. Copy your mods to `/data/visl/mods/` with FTP.
-5. Open the app and turn on the mods you want.
+4. Open the app and download mods in the **Community** tab, or copy your own to `/data/visl/mods/` with FTP.
+5. Turn on the mods you want in the **Mods** tab.
 6. Start GTA VI and load your story save.
 
 > [!IMPORTANT]
@@ -60,6 +60,7 @@ Open the VISL icon on the home screen, or go to `http://<PS5-IP>:9470` in any br
 | Tab | What is there |
 | :--- | :--- |
 | **Mods** | Every mod with an on/off switch, and the settings of the chosen mod |
+| **Community** | Mods from [VISL-Community](https://github.com/Darkjt9/VISL-Community) with pictures and how to use them. Download, update and remove them here while the game is closed |
 | **Log** | VISL and game version, mods folder, game state, and the log |
 
 - **New mods start off.** Turn mods on or off *before* you start the game.
@@ -126,7 +127,7 @@ The commands start with `vise.` and are built into VISL. You do not need VISE or
 
 ## Status
 
-Current version: **0.1.0**.
+Current version: **0.2.0**.
 
 | Part | Progress | Notes |
 | :--- | :--- | :--- |
@@ -213,6 +214,7 @@ VISL stands on the work of others. The full list is in [CREDITS.md](CREDITS.md).
 | [Vehicle Forge](https://github.com/zexrox/vehicle-forge) | The list format for added cars |
 | [stb](https://github.com/nothings/stb) | Letters and JPEG pictures |
 | [Inter](https://github.com/rsms/inter) | The letters of the app |
+| [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) | The secure connection to GitHub |
 | [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) | Building for the PS5 |
 
 ## Licence

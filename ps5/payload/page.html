@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VISL</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1b1b1b"><title>VISL</title>
 <style>
 /* 1rem = 10 px on a 1920 wide screen */
 html{font-size:10px;--back:#000;--win:#151515;--side:#1b1b1b;--card:#242424;--ctl:#303030;--hover:#2a2a2a;--sel:#262626;--line:#333;--edge:#8c8c8c;--text:#fff;--dim:#b8b8b8;--track:#666;--on:#fff;--ink:#000;--note:#262626;--popflat:#2c2c2c;--glow:linear-gradient(90deg,rgba(255,255,255,.36) 0,rgba(255,255,255,.16) 45%,rgba(255,255,255,.05) 100%);--soft:linear-gradient(90deg,rgba(255,255,255,.13) 0,rgba(255,255,255,.03) 100%);color-scheme:dark}
@@ -26,7 +26,7 @@ h1{font-size:1.6rem;line-height:1.95rem;font-weight:600;letter-spacing:.24em;mar
 .tab[aria-selected=true]{background:rgba(255,255,255,.1)}
 .tab:focus{color:var(--text);background:linear-gradient(0deg,rgba(255,255,255,.32) 0,rgba(255,255,255,.12) 100%)}
 #pill{display:flex;align-items:center;min-height:5.6rem;margin-left:2.4rem;padding:.6rem 2.2rem .6rem 1.8rem;background:rgba(255,255,255,.12);border-radius:1.2rem;max-width:78rem}
-#pill svg{flex:none;width:3.2rem;height:3.2rem;margin-right:1.4rem;color:#d0d0d0}#pill.run svg{color:#fff}#pill.odd svg{color:#ffd45c}#pill.bad svg{color:#ffa3a3}
+#pill svg{flex:none;width:3.2rem;height:3.2rem;margin-right:1.4rem;color:#ff6db3}#pill.odd svg{color:#ffd45c}#pill.bad svg{color:#ffa3a3}#palm{position:relative;display:flex;flex:none}#palm svg{position:relative}#glow{position:absolute;left:-1.4rem;right:0;top:-1.4rem;bottom:-1.4rem;opacity:0;background:radial-gradient(closest-side,rgba(255,80,165,.55),rgba(255,80,165,.2) 55%,rgba(255,80,165,0))}
 .now{line-height:1.3}#lead{font-weight:600;color:#fff;margin-right:1.2rem}#state{color:#e6e6e6}
 
 .note{display:flex;align-items:center;margin:1.6rem 2.4rem 0;padding:.7rem 2rem;min-height:6.4rem;border:1px solid var(--line);border-radius:.8rem;flex:none}
@@ -83,26 +83,69 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:2.8rem;hei
 .in button{display:flex;align-items:center;width:100%;min-height:5.2rem;padding:.6rem 1.6rem;border-radius:.6rem;position:relative;word-break:break-word}.in button:hover{background:rgba(128,128,128,.22)}
 .in [aria-selected=true]{background:rgba(128,128,128,.2)}.in [aria-selected=true]:before{content:"";position:absolute;left:.5rem;top:50%;width:.8rem;height:.8rem;margin-top:-.4rem;border-radius:50%;background:var(--on)}.in button:focus{background:var(--glow)}
 
-@media(max-width:900px){#top{height:auto}#top .veil{flex-wrap:wrap;padding:0 1.6rem}#tabs{height:7.2rem}.tab{padding:0 1.6rem}#pill{margin:0 0 1.2rem;width:100%;max-width:none}.panes{flex-direction:column}.right{width:auto;height:46%;border-left:0;border-top:1px solid var(--line)}#hero .veil{min-height:0;padding:1.6rem 2.4rem}.ms{width:16rem;margin-right:2.4rem}.foot #game{margin:0 2rem}}
+.back{display:none;align-items:center;justify-content:center;width:5.6rem;height:5.6rem;margin-right:1.6rem;border-radius:.8rem;background:rgba(255,255,255,.12);flex:none}.back svg{transform:rotate(180deg)}.back:focus{background:var(--on);color:var(--ink)}
+/* the Community tab: cards, and one mod alone when its card is opened */
+#find{padding:2rem 3.2rem .8rem;flex:none}#word{width:100%}.tip{padding:1.6rem 3.2rem;color:var(--dim)}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:2rem}#shelf{padding:1.2rem 3.2rem 2.4rem}
+.gm{display:flex;flex-direction:column;background:var(--card);border-radius:.8rem;overflow:hidden}.gm:hover{background:var(--hover)}.gm:focus-within{background:#3a3a3a}
+.look{display:block;width:100%;flex:1}.look:focus .words{background:linear-gradient(180deg,rgba(255,255,255,.3) 0,rgba(255,255,255,.08) 100%)}
+.pic{display:block;position:relative;width:100%;padding-top:56.25%;background:#1f1f1f;overflow:hidden}.pic svg,.pic img{position:absolute;left:0;top:0;width:100%;height:100%;stroke:none}.pic img{object-fit:cover;background:#1f1f1f}
+.words{display:block;padding:1.4rem 1.8rem .4rem}.words b{display:block;font-weight:600;font-size:2.2rem}.words small{display:block;font-size:1.7rem;color:var(--dim)}.words i{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-style:normal;font-size:1.8rem;line-height:2.5rem;height:5rem;margin:.8rem 0;color:#dcdcdc}
+.low{display:flex;align-items:center;padding:.4rem 1.8rem 1.6rem}.st{flex:1;min-width:0;margin-right:1.6rem;font-size:1.7rem;color:var(--dim)}.st .cut{display:block}
+.bar{height:.6rem;margin-top:.6rem;border-radius:.3rem;background:var(--track);overflow:hidden}.bar i{display:block;height:100%;background:var(--on);transform:scaleX(0);transform-origin:0 50%;transition:transform .6s linear}
+.low .btn{height:4.6rem;min-width:13.6rem;margin:0;padding:0 1.8rem;text-align:center;font-weight:600}.low .btn.in{background:none;border-color:transparent;color:var(--dim)}.btn[aria-disabled=true]{opacity:.5;cursor:default}.low .btn.in:focus,.low .btn:focus{background:linear-gradient(180deg,#fff,#c4c4c4);color:var(--ink)}.btn.up{background:var(--on);color:var(--ink);border-color:var(--on)}
+#item{flex:1}#hero2{background:linear-gradient(112deg,#1b1b1b 0,#1b1b1b 48%,#3b3b3b 68%,#484848 80%,#343434 100%)}#hero2 .veil{padding:2rem 3.2rem}#back2{display:flex}#hero2 h2{font-size:3.4rem;line-height:1.25;font-weight:600;word-break:break-word}#hero2 p{margin-top:.2rem;color:var(--dim)}
+#ibody{padding:3.2rem}#cols{display:flex;align-items:flex-start}#ipic{width:54%;padding-top:30.375%;flex:none;border-radius:.8rem;margin-right:4rem}#side{flex:1;min-width:0}#itext{font-size:2.2rem;white-space:pre-line;word-break:break-word}#acts{display:flex;margin:2.4rem 0}.big{height:5.6rem;min-width:18rem;padding:0 3.2rem;margin:0 1.6rem 0 0;text-align:center;font-weight:600}#ibody .tip{padding:0 0 2.4rem}
+#get{background:var(--on);color:var(--ink);border-color:var(--on)}#get:hover{background:#ddd}#get:focus,#drop:focus{outline:.3rem solid var(--on);outline-offset:.4rem}#drop:focus{background:var(--ctl);color:var(--text)}
+#bar{height:.8rem;margin:2.4rem 0 .8rem}#istep{color:var(--dim)}
+#how{margin:0 0 2.8rem}#how h3{padding:0;font-size:2.2rem;font-weight:600;margin-bottom:.8rem}#steps{margin:0;padding:0;list-style:none;counter-reset:n}#steps li{counter-increment:n;position:relative;padding:.6rem 0 .6rem 4.4rem;word-break:break-word}#steps li:before{content:counter(n);position:absolute;left:0;top:.6rem;width:2.8rem;height:2.8rem;line-height:2.8rem;border-radius:50%;text-align:center;font-size:1.6rem;font-weight:600;background:var(--ctl)}
+#facts p{display:flex;padding:1.2rem 0;border-top:1px solid var(--line)}#facts span{flex:none;width:15rem;color:var(--dim)}#facts b{flex:1;min-width:0;font-weight:500;word-break:break-word}
+#shelfcount,#shelfcount~.dev{flex:1}#shelfcount~.dev{text-align:right}#pager{display:flex;align-items:center}#pager .btn{margin:0;height:4.4rem;min-width:13rem;padding:0 1.8rem;text-align:center}#pager p{margin:0 2rem;color:var(--text)}
+@media(max-width:1000px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px) and (min-height:600px),(max-width:700px){#cols{flex-direction:column}#ipic{width:100%;padding-top:56.25%;margin:0 0 2.4rem}#side{width:100%}}
+@media(max-width:900px) and (min-height:600px),(max-width:700px){#top{height:auto}#top .veil{flex-wrap:wrap;padding:0 1.6rem}#tabs{height:7.2rem}.tab{padding:0 1.6rem}#pill{margin:0 0 1.2rem;width:100%;max-width:none}.panes{flex-direction:column}.right{width:auto;height:46%;border-left:0;border-top:1px solid var(--line)}#hero .veil{min-height:0;padding:1.6rem 2.4rem}.ms{width:16rem;margin-right:2.4rem}.foot #game{margin:0 2rem}}
+/* a phone held sideways */
+@media(min-width:701px) and (max-width:1000px) and (max-height:599px){.k,#view-mods .foot #game,.head{display:none}#top{height:6.4rem}.tab{height:4.8rem}#pill{min-height:4.4rem;margin-left:1.2rem}#list{padding-top:1rem}.ms{width:auto;margin-right:1.6rem}#hero .veil{min-height:0;padding:1.4rem 2.4rem}.foot{min-height:0;padding:.4rem 3.2rem}.box,.range{width:21rem}}
+/* a phone: the list fills the screen, a press on a mod opens its settings over it */
+@media(max-width:700px){
+html{-webkit-text-size-adjust:100%}button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}#win{height:100%;height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
+.k{display:none}#top .veil{padding:1.2rem 1.6rem}#logo{width:4.8rem;height:4.8rem}h1{font-size:1.5rem;letter-spacing:.18em;margin:0 0 0 1.2rem}
+#top .veil{padding-bottom:0}#tabs{order:3;flex:1 0 100%;height:6.4rem;padding:0;margin-top:.8rem}.tab{flex:1;justify-content:center;margin:0;padding:0 .8rem;font-size:1.9rem}.tab svg{margin-right:.8rem}
+h1{flex:1}#pill{width:auto;max-width:56%;margin:0;min-height:4.8rem;padding:.6rem 1.4rem;font-size:1.7rem}#pill svg{width:2.8rem;height:2.8rem;margin-right:1rem}#lead{margin-right:.8rem}
+.note{flex-wrap:wrap;margin:1.2rem 1.6rem 0;padding:1.2rem 1.6rem}.note .btn{width:100%;margin:1.2rem 0 0;text-align:center}
+.head{margin:1.6rem 1.6rem .4rem;padding:0 1.6rem}.head span:last-child{width:6.4rem}#list{padding:0 1.6rem 1.6rem}
+.mod{height:7.6rem}.mod:hover,.mod.sel,.mod:focus-within{background:none}.mod:active{background:var(--soft)}.mod+.mod{border-top:1px solid #262626;border-radius:0}.pick{padding-left:.4rem}.go,.sel .go{color:var(--dim);margin-right:1.2rem}.pick b{padding-right:1.2rem}
+.ms{width:auto;margin-right:1.4rem}.ms i{margin:0;padding:.4rem 1rem;font-size:1.6rem}.mod .sw{padding:2.2rem 1.6rem 2.2rem .6rem}
+#view-mods .right{display:none;position:absolute;left:0;top:0;right:0;bottom:0;z-index:2;height:auto;border:0}#view-mods.deep .right{display:flex}
+.back{display:flex}#hero .veil,#hero2 .veil{padding:1.6rem;min-height:0}#hero h2,#hero2 h2{font-size:2.6rem}
+#find{padding:1.6rem 1.6rem .4rem}#word{height:5.6rem}#shelf{padding:1.2rem 1.6rem 1.6rem}#grid{grid-template-columns:minmax(0,1fr);grid-gap:1.6rem}.tip{padding:1.2rem 1.6rem}.low .btn{height:5.2rem}#ibody{padding:1.6rem}#ipic{margin-bottom:2rem}#itext{font-size:2rem}.big{flex:1;min-width:0;padding:0 1rem;margin:0}.big+.big{margin-left:1.2rem}#facts span{width:11rem}#pager{width:100%;order:-1;margin:0 0 .6rem}#pager p{flex:1;text-align:center;margin:0}#pager .btn{height:5rem;min-width:11rem}
+#sets{padding:0 1.6rem 1.6rem}#sets .row:first-child{margin-top:1.6rem}h3{margin:2.4rem .4rem 1rem}.row{flex-wrap:wrap;padding:1.2rem 1.6rem}.name{margin-right:1.6rem}.row .box,.row .range{width:100%;margin-top:1.2rem;height:5.6rem}.row input[type=range]{height:4.4rem}
+.cards{padding:0 1.6rem .8rem}.cards .row{min-height:0}.cards .row>svg{margin-right:1.2rem}.cards .name{flex:none}.cards .val{flex:1;max-width:none}#view-settings .left{flex:none;max-height:60%}#view-settings .right{flex:1;height:auto}.cap{height:5.6rem;padding:0 2rem}#log{padding:1.4rem 2rem;font-size:1.7rem}
+.foot{flex-wrap:wrap;min-height:4.8rem;padding:.6rem 2rem}.foot #game{display:none}
+}
 </style></head><body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true">
+<linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#343434"/><stop offset=".45" stop-color="#1e1e1e"/><stop offset="1" stop-color="#2b2b2b"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<symbol id="i-vi" viewBox="0 0 512 512"><path d="M43 142h120v13c-24 2-32 7-27 20l58 139 51-126c8-20 4-31-31-33v-13h89v13c-19 3-29 10-37 29l-77 184h-32L82 184c-9-22-17-27-39-29zM335 142h124v13c-28 2-34 8-34 24v149c0 16 6 22 34 24v13H335v-13c28-2 35-8 35-24V179c0-16-7-22-35-24z"/></symbol>
+<symbol id="i-none" viewBox="0 0 640 360"><path fill="url(#g1)" d="M0 0h640v360H0z"/><path fill="url(#g2)" d="M400 0h170L360 360H190zM620 0h20v240l-70 120H410z"/><g style="color:#3d3d3d"><use href="#i-game" x="350" y="60" width="330" height="330"/></g><g fill="#a6a6a6"><use href="#i-vi" x="60" y="80" width="200" height="200"/></g></symbol>
 <symbol id="i-next" viewBox="0 0 24 24"><path d="M8.500 4.500L16 12l-7.500 7.500"/></symbol>
 <symbol id="i-mods" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></symbol>
 <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.500M12 17.200v.1"/></symbol>
 <symbol id="i-stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.300v.1"/></symbol>
 <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 18V6.500A1.500 1.500 0 0 1 4.500 5H9l2.500 3h8A1.500 1.500 0 0 1 21 9.500V18a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18z"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
-<symbol id="i-game" viewBox="0 0 24 24"><path d="M7.500 7h9a5 5 0 0 1 4.900 4l.6 4.500a2.400 2.400 0 0 1-4.300 1.700L15.500 15h-7l-2.200 2.200A2.400 2.400 0 0 1 2 15.500L2.600 11a5 5 0 0 1 4.900-4zM8 9.500v3M6.500 11h3M16 11v.1"/></symbol>
+<symbol id="i-game" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><path d="M12.200 9.200c1.100 4 1 8.200-.6 12.300h2.300c1.200-4.200 1.100-8.500-.3-12.300z"/><path d="M13 9.500C11.300 5.200 6.300 4.300 2.500 8.300c3.800-1.300 7-.8 10.500 1.200z"/><path d="M13 9.500C8.800 8.300 4.800 10.800 4.800 15.500 6.500 12.300 9 10.300 13 9.500z"/><path d="M13 9.500C13.300 5.300 10.500 2.300 6.300 2.500c3.200 1.200 5 3.500 6.700 7z"/><path d="M13 9.500C12.500 5.300 15.500 2.300 19.700 2.900c-3.200 1-5.200 3-6.700 6.600z"/><path d="M13 9.500c2.200-3.900 6.700-4 9.200.2-3-1.500-5.700-1.500-9.200-.2z"/><path d="M13 9.500c4 .1 7 2.700 6.500 7C18 13.500 16 11.200 13 9.500z"/></g></symbol>
 <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.700v.1"/></symbol>
+<symbol id="i-get" viewBox="0 0 24 24"><path d="M12 4v11M7 10.500l5 5 5-5M4 19.500h16"/></symbol>
 <symbol id="i-log" viewBox="0 0 24 24"><path d="M6 3h8.500L19 7.500V21H6zM14 3v5h5M9 12h7M9 16h7"/></symbol>
 </svg>
 <div id="win">
 <header id="top" class="glass"><div class="veil">
-<svg id="logo" viewBox="0 0 512 512" aria-hidden="true"><path d="M43 142h120v13c-24 2-32 7-27 20l58 139 51-126c8-20 4-31-31-33v-13h89v13c-19 3-29 10-37 29l-77 184h-32L82 184c-9-22-17-27-39-29zM335 142h124v13c-28 2-34 8-34 24v149c0 16 6 22 34 24v13H335v-13c28-2 35-8 35-24V179c0-16-7-22-35-24z"/></svg>
+<svg id="logo" viewBox="0 0 512 512" aria-hidden="true"><use href="#i-vi"/></svg>
 <h1 aria-label="VI Script Loader">SCRIPT<br>LOADER</h1>
 <!-- another tab: one more button here and one more .view with id "view-<name>" below; keys follow by themselves -->
-<nav id="tabs" role="tablist"><i class="k" aria-hidden="true">L1</i><button class="tab" role="tab" data-f data-tab="mods" aria-selected="true"><svg><use href="#i-mods"/></svg>Mods</button><button class="tab" role="tab" data-f data-tab="settings" aria-selected="false"><svg><use href="#i-log"/></svg>Log</button><i class="k" aria-hidden="true">R1</i></nav>
-<div id="pill" role="status"><svg><use href="#i-game"/></svg><span class="now"><span id="lead">GTA VI</span><span id="state">Loading…</span></span></div>
+<nav id="tabs" role="tablist"><i class="k" aria-hidden="true">L1</i><button class="tab" role="tab" data-f data-tab="mods" aria-selected="true"><svg><use href="#i-mods"/></svg>Mods</button><button class="tab" role="tab" data-f data-tab="community" aria-selected="false"><svg><use href="#i-get"/></svg>Community</button><button class="tab" role="tab" data-f data-tab="settings" aria-selected="false"><svg><use href="#i-log"/></svg>Log</button><i class="k" aria-hidden="true">R1</i></nav>
+<div id="pill" role="status"><span id="palm"><i id="glow"></i><svg><use href="#i-game"/></svg></span><span class="now"><span id="lead">GTA VI</span><span id="state">Loading…</span></span></div>
 </div></header>
 <div id="err" class="note red" role="alert" hidden><svg><use href="#i-stop"/></svg><p id="told"></p></div>
 <div id="crash" class="note red" role="alert" hidden><svg><use href="#i-stop"/></svg><p id="why"></p><button id="ok" class="btn" data-f>OK</button></div>
@@ -112,11 +155,19 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:2.8rem;hei
 <div id="clash" role="status"></div>
 <div class="panes">
 <section id="full" class="pane left"><div class="head"><span>Name</span><span>On</span></div><div id="list" class="scroll" data-zone></div></section>
-<section id="info" class="pane right new"><div id="hero" class="glass"><div class="veil"><div class="txt"><h2 id="who"></h2><p id="how"></p></div></div></div><div id="sets" class="scroll" data-zone></div></section>
+<section id="info" class="pane right new"><div id="hero" class="glass"><div class="veil"><button id="back" class="back" aria-label="Back to the list"><svg><use href="#i-next"/></svg></button><div class="txt"><h2 id="who"></h2><p id="how"></p></div></div></div><div id="sets" class="scroll" data-zone></div></section>
 <section id="empty" class="none" hidden><svg><use href="#i-folder"/></svg><h2>No mods yet</h2><p>Copy a mod folder to <code id="dir"></code> with FTP.</p></section>
 </div>
 <footer id="foot" class="foot"><p id="count"></p><p id="game"></p><p class="dev">Darkjt <span class="ver"></span></p></footer>
 </main>
+
+<main id="view-community" class="view" role="tabpanel"><div class="panes">
+<section id="shop" class="pane left"><div id="find"><input id="word" class="box" type="text" maxlength="40" placeholder="Search" aria-label="Search" data-f readonly></div><p id="shelfnote" class="tip" hidden></p><div id="shelf" class="scroll" data-zone><div id="grid"></div></div></section>
+<section id="item" class="pane" hidden><div id="hero2" class="glass"><div class="veil"><button id="back2" class="back" aria-label="Back to the mods" data-f><svg><use href="#i-next"/></svg></button><div class="txt"><h2 id="iname"></h2><p id="iby"></p></div></div></div><div id="ibody" class="scroll" data-zone><div id="cols">
+<div id="ipic" class="pic"><svg><use href="#i-none"/></svg></div><div id="side"><p id="itext"></p><div id="bar" class="bar" hidden><i></i></div><p id="istep" hidden></p><div id="acts" class="seg"><button id="get" class="btn big" data-f>Download</button><button id="drop" class="btn big" data-f hidden>Remove</button></div>
+<p id="iwarn" class="tip" hidden></p><div id="how"><h3>How to use</h3><ol id="steps"></ol></div><div id="facts"></div></div></div></div></section>
+</div>
+<footer class="foot"><p id="shelfcount"></p><div id="pager" data-zone hidden><button id="prev" class="btn" data-f>Previous</button><p id="leafno"></p><button id="more" class="btn" data-f>Next</button></div><p class="dev">Darkjt <span class="ver"></span></p></footer></main>
 
 <main id="view-settings" class="view" role="tabpanel"><div class="panes">
 <section class="pane left"><div class="scroll cards" data-zone>
@@ -165,9 +216,9 @@ function show(d){
   const at=document.activeElement,zone=at&&at!==document.body?at.closest("[data-zone]"):null,ok=at===$("ok");
   data=d;if(!dead)pill(d.state,/problem|update|could not|Another game/.test(d.state)?"odd":/running:/.test(d.state)?"run":"");
   say("state2",d.state);say("game2",d.game);say("game",d.game);say("why",d.crash);see($("crash"),d.crash);say("folder",d.folder);say("dir",d.folder);say("version",d.version||"Unknown");for(const e of document.querySelectorAll(".ver"))if(e.textContent!==d.version)e.textContent=d.version||"";say("gver",d.game_version||"Unknown");
-  clashes(d.clash);if(tab==="settings")log(d.log);list(d);
+  clashes(d.clash);if(tab==="settings")log(d.log);list(d);if(tab==="community"&&shop&&was_!==playing()){was_=playing();shelf()}
   if(ok&&!d.crash||at!==document.body&&document.activeElement===document.body)enter(zone)}
-let warned="[]";
+let warned="[]",was_=false;
 function clashes(c){const k=JSON.stringify(c);if(k===warned)return;warned=k;const b=$("clash");b.textContent="";
   for(const t of c){const p=el("div","note amb");p.appendChild(icon("warn"));p.appendChild(el("p","",t));b.appendChild(p)}requestAnimationFrame(size)}
 function size(){const b=$("clash");if(b.scrollHeight>b.clientHeight+2){b.tabIndex=0;b.setAttribute("data-f","")}else{b.removeAttribute("tabindex");b.removeAttribute("data-f")}}
@@ -178,11 +229,18 @@ function log(l){l=l.slice(-200);const p=$("log");let s=0;while(s<had.length&&(ha
   const f=document.createDocumentFragment();for(let i=keep;i<l.length;i++)f.appendChild(el("div","",l[i]));p.appendChild(f);had=l;if(end)requestAnimationFrame(()=>{p.scrollTop=1e7})}
 $("log").addEventListener("scroll",()=>{const p=$("log");if(p.clientHeight)end=p.scrollTop+p.clientHeight>p.scrollHeight-40},{passive:true});
 
+/* ---- on a phone: the settings lie over the list; the phone's own back takes them away too ---- */
+const phone=matchMedia("(max-width:700px)"),sheets=["view-mods","view-community"].map(i=>$(i).classList),swap=()=>{const o=sheets[1].contains("deep");see($("item"),o);see($("shop"),!o);see($("pager"),!o&&leaves()>1)},over={contains:c=>sheets.some(s=>s.contains(c)),add:c=>{$("view-"+tab).classList.add(c);swap()},remove:c=>{sheets.forEach(s=>s.remove(c));swap()}};
+function deep(on){if(over.contains("deep")===on)return;close();if(on){over.add("deep");history.pushState({deep:1},"")}else{const h=history.state&&history.state.deep;leave();if(h)history.back()}}
+function leave(){const a=document.activeElement,was=sheets[1].contains("deep")&&($("item").contains(a)||a===document.body);over.remove("deep");if(was&&tab==="community"){if(shop)shelf();const c=cards.get(item);if(c)go(c._look);else enter(null)}}
+window.addEventListener("popstate",()=>{close();if(over.contains("deep"))leave()});if(history.state&&history.state.deep)history.replaceState(null,"");
+$("back").onclick=$("back2").onclick=()=>deep(false);
+
 /* ---- the list ---- */
 function make(id){
   const r=el("div","mod"),p=el("button","pick"),s=el("button","sw");p.tabIndex=-1;const g=icon("next");g.setAttribute("class","go");p.appendChild(g);p.appendChild(el("b","cut",id));
   s.setAttribute("role","switch");s.setAttribute("aria-label",id);s.setAttribute("data-f","");s.appendChild(el("span"));r._t=el("span","ms");r._t.appendChild(document.createTextNode(""));r._t.appendChild(el("i"));r._s=s;r._id=id;r._k="";r._on=null;
-  r.appendChild(p);r.appendChild(r._t);r.appendChild(s);p.onclick=()=>{p.focus();pick(id)};
+  r.appendChild(p);r.appendChild(r._t);r.appendChild(s);p.onclick=()=>{p.focus();pick(id);if(phone.matches)deep(true)};
   s.onclick=()=>{s.focus();pick(id);if(r._off)return;turn(r,!r._on);r._k="";call("/api/set?on="+(r._on?1:0)+"&id="+encodeURIComponent(id),HEAD)};
   r.addEventListener("focusin",()=>pick(id));return r}
 function turn(r,on){if(r._on===on)return;r._on=on;r._s.setAttribute("aria-checked",on);r.classList.toggle("isn",on);if(chosen===r._id)about()}
@@ -199,9 +257,9 @@ function list(d){
     if(r._off!==off){r._off=off;r._s.setAttribute("aria-disabled",off)}
     if(r._x!==x)r._t.firstChild.data=r._x=x;if(r._w!==w){r._w=w;const i=r._t.lastChild;i.className=w;i.textContent=FPS[w]||""}}
   say("count",n?n+(n===1?" mod":" mods"):"");
-  if(!n){chosen="";clear();return}
+  if(!n){chosen="";deep(false);clear();return}
   if(ids.has(chosen)){about();const m=mod();if(m.set!==had_)fill()}
-  else{const was=chosen;chosen="";pick(d.mods[was?Math.min(place,n-1):0].id)}}
+  else{const was=chosen;chosen="";deep(false);pick(d.mods[was?Math.min(place,n-1):0].id)}}
 let soon=0;
 function pick(id){if(chosen===id)return;const a=rows.get(chosen),b=rows.get(id);if(a)a.classList.remove("sel");const first=!chosen;chosen=id;b.classList.add("sel");
   $("info").classList.remove("new");say("who",id);about();clear();const rest=()=>{fill()};clearTimeout(soon);if(first)rest();else soon=setTimeout(rest,110)}      // moving fast through the list: only names
@@ -255,23 +313,90 @@ function open(from,names,value,done){
 function close(back){if(!pop)return;const o=pop;pop=null;o.p.remove();o.shut.remove();if(back)o.from.focus()}
 window.addEventListener("resize",()=>{close(true);size()});
 
+/* the palm glows for a moment, then nothing moves until the next time */
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setInterval(()=>{if(!document.hidden&&!/odd|bad/.test($("pill").className))$("glow").animate([{opacity:0},{opacity:1,offset:.45},{opacity:0}],{duration:2800,easing:"ease-in-out"})},9000);
+
+/* ---- the Community tab ---- */
+const PAGE=12,cards=new Map(),work=new Map(),asks=new Map(),torn=new Set(),mb=n=>n>=1048576?(n/1048576).toFixed(n<10485760?1:0)+" MB":Math.max(1,Math.round(n/1024))+" KB";
+let shop=null,item="",sure="",wares=0,shopText="",asking=false,leaf=0,found=[],wait_=false;
+const busy=()=>!!shop&&(shop.now||shop.wait.length||shop.step),leaves=()=>Math.max(1,Math.ceil(found.length/PAGE)),shown=()=>found.slice(leaf*PAGE,leaf*PAGE+PAGE),wareOf=id=>shop&&shop.mods.filter(m=>m.id===id)[0];
+function ware(p){ // asks while the tab is open: often while something is being done, else seldom
+  clearTimeout(wares);if(tab!=="community"&&!p||asking)return;asking=true;
+  ask("/api/community"+(p||""),p?HEAD:undefined).then(r=>{asking=false;if(r.ok&&r.text!==shopText){shopText=r.text;const was=shop&&shop.done;shop=JSON.parse(r.text);shelf();if(shop.done&&was!==shop.done)call("/api/status")}else if(!r.ok)tell("VISL did not take the change.");else if(wait_)pictures()}).catch(()=>{asking=false}).then(()=>{if(tab==="community")wares=setTimeout(ware,document.hidden?3000:busy()?500:wait_?800:3000)})}
+const press=p=>{if(asking)setTimeout(()=>press(p),80);else ware(p)};
+const stateOf=m=>shop.now===m.id?"now":shop.wait.indexOf(m.id)>=0?"wait":m.update?"update":m.in?"in":"",playing=()=>!!data&&/running:/.test(data.state);
+/* how far a mod is, 0 to 1: the download is the first 85 %. It only ever grows; the bar itself glides there by CSS */
+function measure(m){
+  const s=stateOf(m);let o=work.get(m.id);
+  if(s==="now"||s==="wait"){if(!o||o.end){if(o)clearTimeout(o.end);work.set(m.id,o={p:0,had:m.in&&!m.update,end:0})}
+    if(s==="now"&&shop.all>0){const q=Math.min(1,shop.got/shop.all);o.p=Math.max(o.p,shop.step==="Installing"?0.85+.15*q:.85*q)}return}
+  if(!o||o.end)return;
+  if(shop.done===m.id||!o.had&&m.in&&!m.update){o.p=1;o.end=setTimeout(()=>{work.delete(m.id);if(shop)shelf()},650)}else work.delete(m.id)}
+const stepOf=m=>{const s=stateOf(m),o=work.get(m.id);return s==="wait"?shop.now?"Waiting":"Starting":s==="now"?shop.step+(shop.all?" "+Math.floor(o.p*100)+"%":""):o?"Installed":""};
+function fillBar(b,m){const o=work.get(m.id),on=!!o&&shop.step!=="Removing";if(on){const t="scaleX("+o.p.toFixed(3)+")",i=b.firstChild;if(i._t!==t){if(b.hidden||!i._t){i.style.transform="scaleX(0)";b.hidden=false;i.getBoundingClientRect()}i.style.transform=i._t=t}}else b.firstChild._t="";see(b,on)}
+/* the picture of a mod lies over the one drawn here; without one, or while it is on its way, that one stays */
+function paint(box,m){const k=m.pic&&m.here&&!torn.has(m.id+m.pic)?m.id+"&"+m.pic:"";if(box._k===k)return;box._k=k;const old=box.querySelector("img");if(old)old.remove();if(!k)return;
+  const i=document.createElement("img");i.alt="";i.style.visibility="hidden";i.onload=()=>{i.style.visibility=""};i.onerror=()=>{torn.add(m.id+m.pic);i.remove()};i.setAttribute("src","/api/community/image?"+k);box.appendChild(i)}
+function pictures(){wait_=false;const l=over.contains("deep")?[wareOf(item)]:shown();
+  for(const m of l)if(m&&m.pic&&!m.here){wait_=true;const k=m.id+m.pic;if(!(now()-asks.get(k)<15000)){asks.set(k,now());ask("/api/community/image?"+m.id).catch(()=>{})}}}
+function card(id){
+  const c=el("div","gm"),a=el("button","look"),p=el("span","pic"),t=el("span","words"),w=el("div","low"),st=el("div","st"),b=el("div","bar"),g=el("button","btn");p.appendChild(icon("none"));a.setAttribute("data-f","");g.setAttribute("data-f","");
+  t.appendChild(c._n=el("b","cut"));t.appendChild(c._m=el("small","cut"));t.appendChild(c._t=el("i"));a.appendChild(p);a.appendChild(t);st.appendChild(c._s=el("span","cut"));b.appendChild(el("i"));b.hidden=true;st.appendChild(b);w.appendChild(st);w.appendChild(g);c.appendChild(a);c.appendChild(w);
+  c._look=a;c._get=g;c._bar=b;c._pic=p;a.onclick=()=>{a.focus();show1(id)};g.onclick=()=>{g.focus();item=id;const m=wareOf(id);if(m&&stateOf(m)==="in")show1(id);else fetchIt(id)};a.addEventListener("focus",()=>{item=id});return c}
+const put1=(e,t)=>{if(e.textContent!==t)e.textContent=t};
+function shelf(){
+  if(!shop)return;shop.mods.forEach(measure);const w=$("word").value.trim().toLowerCase();found=shop.mods.filter(m=>!w||(m.name+" "+m.maker+" "+m.text).toLowerCase().indexOf(w)>=0);leaf=Math.min(leaf,leaves()-1);
+  const box=$("grid"),l=shown(),ids=new Set(l.map(m=>m.id)),off=playing(),n=shop.mods.length;let next=box.firstChild;
+  cards.forEach((c,id)=>{if(!ids.has(id)){if(next===c)next=c.nextSibling;c.remove();cards.delete(id)}});
+  for(const m of l){let c=cards.get(m.id);if(!c)cards.set(m.id,c=card(m.id));if(c===next)next=next.nextSibling;else box.insertBefore(c,next);
+    const s=stateOf(m),going=s==="now"||s==="wait",t=going?shop.step==="Removing"&&s==="now"?"Removing":"Stop":{update:"Update",in:"Installed"}[s]||"Download",k="btn"+(s==="in"?" in":s==="update"?" up":""),d=String(off&&!going&&s!=="in");
+    put1(c._n,m.name);put1(c._m,m.maker);put1(c._t,m.text||"");put1(c._s,stepOf(m)||"v"+m.version.replace(/^v/i,"")+" · "+mb(m.size));put1(c._get,t);if(c._get.className!==k)c._get.className=k;if(c._get.getAttribute("aria-disabled")!==d)c._get.setAttribute("aria-disabled",d);fillBar(c._bar,m);paint(c._pic,m)}
+  const t=!n?shop.error||(shop.loaded?"No mods here yet.":"Loading the list…"):!l.length?"No mod with this name.":off?"Close GTA VI to install or remove mods.":shop.error;say("shelfnote",t);see($("shelfnote"),t);say("shelfcount",n?n+(n===1?" mod":" mods"):"");
+  say("leafno","Page "+(leaf+1)+" of "+leaves());$("prev").setAttribute("aria-disabled",leaf===0);$("more").setAttribute("aria-disabled",leaf===leaves()-1);swap();thing();pictures()}
+function flip(d,then){if(leaf+d<0||leaf+d>=leaves())return false;leaf+=d;$("shelf").scrollTop=0;shelf();if(then){const c=Array.from($("grid").children);go((then<0?c[Math.min(c.length,colsOf(c))-1]:c[0])._look)}return true}
+$("prev").onclick=()=>{$("prev").focus();flip(-1)};$("more").onclick=()=>{$("more").focus();flip(1)};
+function show1(id){item=id;sure="";deep(true);thing();$("ibody").scrollTop=0;pictures();clearTimeout(wares);if(!asking)wares=setTimeout(ware,wait_?300:3000);go($("get"));$("ibody").scrollTop=0}
+function fetchIt(id){const m=wareOf(id);if(!m)return;const s=stateOf(m),going=s==="now"||s==="wait";if(!going&&playing())return;sure="";press((going?"/stop?":"/install?")+id)}
+let howText="",factText="";
+function thing(){
+  if(!sheets[1].contains("deep"))return;const m=wareOf(item);if(!m)return deep(false);
+  const s=stateOf(m),on=playing(),going=s==="now"||s==="wait",t=stepOf(m);say("iname",m.name);say("iby","by "+m.maker);say("itext",m.text);paint($("ipic"),m);fillBar($("bar"),m);say("istep",t);see($("istep"),t);
+  say("get",going?"Stop":m.update?"Update":m.in?m.ours?"Download again":"Replace":"Download");const off=!going&&on;for(const i of["get","drop"])if($(i).getAttribute("aria-disabled")!==String(off))$(i).setAttribute("aria-disabled",off);
+  const d=m.in&&m.ours&&!going;if(!d&&document.activeElement===$("drop"))$("get").focus();see($("drop"),d);say("drop",sure===m.id?"Press again to remove":"Remove");
+  const w=on?"Close GTA VI to install or remove mods.":shop.error&&!going?shop.error:shop.done===m.id&&!going?"Installed. Turn it on in the Mods tab.":!going&&m.in&&!m.ours?"A folder with this name is already in your mods. Replace puts the one from here in its place.":"";say("iwarn",w);see($("iwarn"),w);
+  const f=[["Version",m.update?m.have+" → "+m.version:m.version],["Size",mb(m.size)],["Kind",m.native?"Native mod":"Script"],["License",m.license],["Credits",m.credits],["Source",(m.source||"").replace("https://","")]].filter(x=>x[1]),k=JSON.stringify(f);
+  const h=JSON.stringify([m.id,m.use]);if(h!==howText){howText=h;const o=$("steps");o.textContent="";for(const x of ["Turn it on in the Mods tab, then start GTA VI."].concat((m.use||"").split("\n").filter(Boolean)))o.appendChild(el("li","",x))}
+  if(k!==factText){factText=k;const b=$("facts");b.textContent="";for(const x of f){const p=el("p");p.appendChild(el("span","",x[0]));p.appendChild(el("b","",x[1]));b.appendChild(p)}}}
+$("get").onclick=()=>{$("get").focus();fetchIt(item)};
+$("drop").onclick=()=>{const e=$("drop");e.focus();if(playing())return;if(sure!==item){sure=item;thing();return}sure="";$("get").focus();press("/remove?"+item)};
+{const e=$("word");e._edit=()=>{if(typing===e)return;e.blur();e.readOnly=false;typing=e;e.focus();e.select()};e._done=()=>{if(typing!==e)return;typing=null;e.readOnly=true};e.onclick=e._edit;e.onblur=()=>e._done();e.oninput=()=>{leaf=0;$("shelf").scrollTop=0;shelf()}}
+/* keys here: a card has two stops, the mod and its button; past the end of a row comes the next page */
+const colsOf=c=>{let n=1;while(n<c.length&&c[n].offsetTop===c[0].offsetTop)n++;return n};
+function roam(k,at,again){
+  const c=Array.from($("grid").children),n=colsOf(c),pager=!$("pager").hidden;
+  if(at===$("prev")||at===$("more")){if(k==="Up"&&c.length)go(c[c.length-1]._get);if(k==="Left")go($("prev"));if(k==="Right")go($("more"));return true}
+  const i=c.indexOf(at.closest(".gm")),low=at===c[i]._get,stop=j=>go(low?c[j]._get:c[j]._look);
+  if(k==="Left")return i%n?stop(i-1):again||flip(-1,-1),true;if(k==="Right")return(i+1)%n&&c[i+1]?stop(i+1):again||flip(1,1),true;
+  if(k==="Up")return low?go(c[i]._look):i>=n?go(c[i-n]._get):again||go(upper().pop());
+  if(!low)return go(c[i]._get);if(c[i+n])return go(c[i+n]._look);if(Math.floor(i/n)<Math.floor((c.length-1)/n))return go(c[c.length-1]._look);return pager?go($("more")):true}
+
 /* ---- tabs ---- */
 const tabs=all($("tabs"),".tab"),nameOf=b=>b.getAttribute("data-tab");
 function turnTo(t){if(t===tab)return;close();tab=t;for(const b of tabs){const on=nameOf(b)===t;b.setAttribute("aria-selected",on);$("view-"+nameOf(b)).classList.toggle("open",on)}
-  if(t==="settings"&&data){log(data.log);if(end)requestAnimationFrame(()=>{$("log").scrollTop=1e7})}if(t==="mods"&&data&&chosen)fill()}
-for(const b of tabs)b.onclick=()=>{b.focus();turnTo(nameOf(b))};
+  if(t==="settings"&&data){log(data.log);if(end)requestAnimationFrame(()=>{$("log").scrollTop=1e7})}if(t==="mods"&&data&&chosen)fill();if(t==="community")ware()}
+for(const b of tabs)b.onclick=()=>{b.focus();deep(false);turnTo(nameOf(b))};
 $("ok").onclick=()=>call("/api/seen",HEAD);
 
 /* L1 and R1 come as F5 and F6 in the PS5's browser */
-function side(d){if(typing)typing._done(true);const n=tabs.findIndex(b=>nameOf(b)===tab),b=tabs[(n+d+tabs.length)%tabs.length];turnTo(nameOf(b));go(b)}
+function side(d){deep(false);if(typing)typing._done(true);const n=tabs.findIndex(b=>nameOf(b)===tab),b=tabs[(n+d+tabs.length)%tabs.length];turnTo(nameOf(b));go(b)}
 
 /* ---- keys: up/down inside a part, left/right between the parts, up from the first one to the tabs ---- */
 const there=e=>!!e&&document.contains(e)&&!e.closest("[hidden],.view:not(.open)");
 const items=z=>z.hasAttribute("data-f")?[z]:all(z,"[data-f]");
 const zones=()=>all($("view-"+tab),"[data-zone]").filter(z=>there(z)&&items(z).length);
-const upper=()=>[tabs.filter(b=>nameOf(b)===tab)[0]].concat([$("ok"),$("clash")].filter(e=>e.hasAttribute("data-f")&&there(e)));
+const upper=()=>[tabs.filter(b=>nameOf(b)===tab)[0]].concat([$("ok"),$("clash"),$("word"),$("back2")].filter(e=>e.hasAttribute("data-f")&&there(e)));
 function go(e){if(!e)return false;e.focus();const s=e.closest(".scroll,.in");
-  if(s&&s!==e){const a=(e.closest(".mod,.row")||e).getBoundingClientRect(),b=s.getBoundingClientRect(),m=a.height*.6;
+  if(s&&s!==e){const a=(e.closest(".mod,.row,.gm")||e).getBoundingClientRect(),b=s.getBoundingClientRect(),m=e.closest(".gm")?16:a.height*.6;
     if(items(s)[0]===e)s.scrollTop=0;else if(a.top<b.top+m)s.scrollTop-=b.top+m-a.top;else if(a.bottom>b.bottom-m)s.scrollTop+=a.bottom-b.bottom+m}
   return true}
 function enter(z){if(!z||!there(z)||!items(z).length)z=zones()[0];if(!z)return go(upper()[0]);const i=items(z),r=z.id==="list"&&rows.get(chosen);return go(r?r._s:i.indexOf(z._last)<0?i[0]:z._last)}
@@ -282,19 +407,20 @@ function key(k,again){
   const at=document.activeElement;
   if(pop){const i=all(pop.p,"button"),n=i.indexOf(at);if(k==="Up"||k==="Down")go(i[Math.min(Math.max(n+(k==="Up"?-1:1),0),i.length-1)]);else if(k!=="Enter")close(true);else if(!again){if(n>=0)at.click();else close(true)}return true}
   if(typing&&typing===at){if(k==="Left"||k==="Right")return false;at._done(k!=="Esc");if(k==="Enter"||k==="Esc")return true}
-  if(k==="Esc")return false;
+  if(k==="Esc"){if(!over.contains("deep"))return false;deep(false);return true}
   if(k==="Enter"){if(again)return true;if(at._edit){at._edit();return true}if(at.className==="pick"){at.parentNode._s.click();return true}return false}
   if(!at||at===document.body||!there(at))return enter(null);
   const d=k==="Left"||k==="Up"?-1:1,side=k==="Left"||k==="Right",z=at.closest("[data-zone]");
   if(!z){
     const t=tabs.indexOf(at);if(side){const b=t>=0&&tabs[t+d];if(b){turnTo(nameOf(b));go(b)}return true}
     if(at.id==="clash"&&rub(at,d,again))return true;const up=upper(),n=(t>=0?0:up.indexOf(at))+d;return n<0||(n<up.length?go(up[n]):enter(null))}
-  if(side){if(at._step&&(at._step(d,again)||again||d>0))return true;const b=at.parentNode.className==="seg"&&(d<0?at.previousElementSibling:at.nextElementSibling);if(b)return go(b);
+  if(z.id==="shelf"||z.id==="pager")return roam(k,at,again);
+  if(side){if(at._step&&(at._step(d,again)||again||d>0))return true;const b=at.parentNode.className==="seg"&&(d<0?at.previousElementSibling:at.nextElementSibling);if(b&&there(b))return go(b);
     const l=zones(),y=l[l.indexOf(z)+d];if(y)enter(y);return true}
   const top=()=>again||go(upper().pop());
   if(z===at)return rub(at,d,again)||d>0||top();
   const me=at.className==="pick"?at.parentNode._s:at,i=items(z).filter(e=>e===me||e.parentNode!==me.parentNode||e.parentNode.className!=="seg"),n=i.indexOf(me)+d;
-  if(n<0)return top();if(n<i.length)go(i[n]);return true}
+  if(z.id==="ibody"&&rub(z,d,false))return true;if(n<0)return top();if(n<i.length)go(i[n]);return true}
 document.addEventListener("keydown",e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;const c=e.keyCode,h=c===116||c===33?-1:c===117||c===34?1:0;note("key "+c+" "+e.key+(e.repeat?" again":""));if(h){e.preventDefault();if(!e.repeat)side(h);return}const k=NAME[e.key]||KEY[e.keyCode];if(k&&key(k,e.repeat))e.preventDefault()});
 
 /* how smooth it is here: the frames of the 0.8 s after a press, scroll or tab, 60 lines at most, into page.txt beside the log. Nothing runs in between */

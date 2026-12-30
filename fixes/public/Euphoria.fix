@@ -1,0 +1,265 @@
+VISL-FIX 1
+mod Euphoria
+# For Agii's Euphoria 7.6.4 by Agnar (https://github.com/Agnaren/agiis-euphoria). The mod itself is not part of VISL.
+# VISL changes these texts while it loads the mod, the mod's own files stay as they are.
+
+fix menu without the PC rows
+in Euphoria/agiis_euphoria
+find
+|		In("compat_clubs", "Fight Club"),
+|
+with
+|
+find
+|		key_spec,
+|
+with
+|
+find
+|		Tg("vise_menu", "In VISE menu", "These settings in VISE's overlay too (Insert): the game runs on behind it.\n**On:** change them as you watch.\n**Off:** only in this menu."),
+|
+with
+|
+find
+|		In("onoff", "Mod on/off"),
+|
+with
+|
+find
+|		In("testkey", "Test key"),
+|
+with
+|
+find
+|Hd("Automatic compatibility")
+with
+|Hd("Status")
+find
+|"Zone or mod"
+with
+|"Resting because of"
+find
+|		Hd("Sharing"),
+|		In("files", "Your files"),
+|		Ac("Look for new files", function()
+|			C.files.look()
+|		end, "Adds saves you got from someone. Put their files in mods/AgiisEuphoria/Saves first."),
+|
+with
+|
+find
+|		Ac("Write to vise.log", function()
+|			M.export_to_log()
+|			note("Settings written to vise.log")
+|		end, "Writes all your settings into vise.log, handy for bug reports."),
+|
+with
+|
+
+fix controller texts
+in Euphoria/agiis_euphoria
+find
+|"Ctrl+Shift+R also switches the mod.\n**Off:**
+with
+|"**Off:**
+find
+|opens. B closes it.
+with
+|opens. Circle closes it.
+find
+|\n**D-pad Left:** with R1 it opens VISE's own menu too."
+with
+|"
+find
+|select Run test. In gameplay, hold Ctrl and Shift, then tap T."
+with
+|select Run test."
+find
+|every hit and reaction into vise.log.
+with
+|every hit and reaction into the VISL log.
+find
+|Keeps your key and named saves."
+with
+|Keeps your named saves."
+find
+|return "Arrows Enter Q/E"
+with
+|return "D-pad, Cross, L1/R1"
+find
+|Enter loads them. F deletes this save (it asks first).
+with
+|Cross loads them. Triangle deletes this save (it asks first).
+find
+|Enter: switch or press. Q/E: change tab. Space: more info (rows that have it). F1 or Backspace: close.
+with
+|Cross: switch or press. L1/R1: change tab. Square: more info (rows that have it). Circle: close.
+find
+|(Enter saves, Esc cancels). Using a name
+with
+|(Circle cancels). Using a name
+find
+|highlight it, Enter loads it, F deletes it.
+with
+|highlight it, Cross loads it, Triangle deletes it.
+find
+| Ctrl+Shift+R also works outside the menu.
+with
+|
+find
+| Fight Club controls its own bouts.
+with
+|
+find
+| Outside the menu, hold Ctrl and Shift before tapping T.
+with
+|
+find
+|, and writes that into vise.log.
+with
+|.
+find
+| With Log hits on, vise.log says how fast each would have gone.
+with
+|
+find
+| Needs rays: vise.log says once if they work.
+with
+|
+find
+|, and more blood (harder on the PC).
+with
+|, and more blood.
+find
+|into vise.log in the game folder. Turn it on when something looks wrong and send the log with your report.
+with
+|into the VISL log. Turn it on when something looks wrong.
+find
+|unavailable. See vise.log
+with
+|are not available here
+find
+|rays are off (see vise.log)
+with
+|rays are off
+find
+|Preset not saved. Check VISE storage and the save list.
+with
+|Preset not saved.
+find
+|Preset not deleted. Check VISE storage and the save list.
+with
+|Preset not deleted.
+find
+|The menu can't open: VISE's scripts/lib/ui_kit.luau is missing or damaged. Install VISE again.
+with
+|The menu can't open.
+find
+|local keys = vk_name(cfg.menu_vk) .. Pd.text()
+with
+|local keys = string.gsub(Pd.text(), "^ or ", "")
+find
+|(menu: %s, Ctrl+Shift+R on/off, Ctrl+Shift+T test)
+with
+|(menu: %s)
+
+fix controller texts, second file
+in Euphoria/lib/agiis_euphoria_compat
+find
+|can't run right now. Please send us vise.log.
+with
+|can't run right now.
+find
+|and started again. Please send us vise.log.
+with
+|and started again.
+find
+|because of an error. Please send us vise.log, then restart the game.
+with
+|because of an error. Restart the game.
+
+fix settings on VISL's page
+in Euphoria/agiis_euphoria
+find
+|		line(popup.title .. "\n" .. popup.detail, vh * 0.12, popup.tone)
+|	end
+|end)
+with
+|		line(popup.title .. "\n" .. popup.detail, vh * 0.12, popup.tone)
+|	end
+|end)
+|
+|if (vise :: any).settings then -- VISL: some of its settings on the page too
+|	local page: any = (vise :: any).settings
+|	local by: { [string]: any }, seen: { any } = {}, {}
+|	for _, tab in TABS do
+|		for _, spec in tab[2] :: any do
+|			if spec.key then by[spec.key] = spec end
+|		end
+|	end
+|	local function shown(spec: any): any
+|		if spec.k == "t" then return cfg[spec.key] == true end
+|		return if spec.k == "c" then spec.options[M.choice_index(spec)] else M.ui_value(spec)
+|	end
+|	for _, row in {
+|		{ "enabled", "Mod on", "General" },
+|		{ "missions", "In missions", "General" },
+|		{ "kill_anyone", "Kill anyone", "General" },
+|		{ "guns_anywhere", "Guns anywhere", "General" },
+|		{ "panic_on", "Panic & shock", "General" },
+|		{ "tough_on", "Tough people", "General" },
+|		{ "head_survive", "Head survivors", "Shots" },
+|		{ "head_max", "Headshots to kill", "Shots" },
+|		{ "gun_damage", "Body shot damage (%)", "Shots" },
+|		{ "limb_damage", "Arm and leg damage (%)", "Shots" },
+|		{ "spine_on", "Spine paralysis", "Shots" },
+|		{ "wound_on", "Badly wounded", "Shots" },
+|		{ "buckle_on", "Knees buckle", "Shots" },
+|		{ "leg_on", "Leg wounds", "Shots" },
+|		{ "leg_stumble", "Runners trip and fall", "Shots" },
+|		{ "crawl_on", "Crawl away", "Shots" },
+|		{ "downed_writhe", "Struggle", "Shots" },
+|		{ "downed_drop_gun", "Drop the gun", "Shots" },
+|		{ "rub_on", "Rubber bullets", "Shots" },
+|		{ "sn_on", "Sniper wounds", "Shots" },
+|		{ "fight_on", "Better fist fights", "Fights" },
+|		{ "fist_damage", "Punch damage (%)", "Fights" },
+|		{ "fight_back", "Fight back (%)", "Fights" },
+|		{ "ground_fight", "Ground fight", "Fights" },
+|		{ "stamina_on", "Stamina", "Fights" },
+|		{ "ko_on", "Knockouts", "Fights" },
+|		{ "ko_shake", "Camera shake on knockout", "Fights" },
+|		{ "ko_slowmo", "Slow motion on knockout", "Fights" },
+|		{ "daze_on", "Concussions", "Fights" },
+|		{ "blood_on", "Better blood", "Blood" },
+|		{ "blood_amount", "Blood amount (%)", "Blood" },
+|		{ "face_blood", "Bloody faces", "Blood" },
+|		{ "blood_pools", "Blood pools", "Blood" },
+|		{ "bleed_on", "Bleed out", "Blood" },
+|		{ "bleed_speed", "Bleed speed (%)", "Blood" },
+|		{ "bleed_trails", "Blood drops", "Blood" },
+|		{ "corpse_bleed", "Bodies bleed", "Blood" },
+|		{ "car_on", "Real car hits", "Cars and falls" },
+|		{ "car_fatal_kmh", "Deadly above (km/h)", "Cars and falls" },
+|		{ "fall_on", "Fall damage", "Cars and falls" },
+|		{ "fall_deadly_m", "Deadly height (m)", "Cars and falls" },
+|		{ "body_weight", "Body weight", "Bodies" },
+|		{ "death_force", "Death push", "Bodies" },
+|		{ "anti_launch", "Anti-launch", "Bodies" },
+|	} :: { { string } } do
+|		local spec = by[row[1]]
+|		if spec then
+|			page.add({ id = row[1], name = row[2], section = row[3], kind = if spec.k == "t" then "switch" elseif spec.k == "c" then "choice" else "slider",
+|				value = shown(spec), min = spec.lo, max = spec.hi, step = spec.step, choices = spec.options, keep = false, menu = false,
+|				on_change = function(v: any) M.set_from_ui(spec, if spec.k == "c" then table.find(spec.options, v) else v) end })
+|			table.insert(seen, spec)
+|		end
+|	end
+|	local wait = 0
+|	vise.on_tick(function() -- changed in its own menu: the page shows it
+|		wait += 1
+|		if wait < 60 then return end
+|		wait = 0
+|		for _, spec in seen do page.set(spec.key, shown(spec)) end
+|	end)
+|end

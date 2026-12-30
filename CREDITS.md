@@ -12,3 +12,5 @@ VISL is free software under the GNU GPL-3.0 (see LICENSE).
 - **ViceHook**, MIT: facts about the layout of the story's data; what `getPluginTime` means (mean of a second, most in one frame) for the speed meter in `ps5/src/meter.h`; how copies of saves and the watching of game commands should behave (`ps5/payload/copies.hpp`, `ps5/src/watch.h`).
 - **OpenLeonidaMenu** by James St-Pierre, MIT: facts and code for places in the game, missions too.
 - **stb_image** by Sean Barrett, public domain: reads JPEG pictures of a mod (`ps5/win/jpeg/stb_image.h`).
+- **Mbed TLS** 3.6.8 by the Mbed TLS Contributors, Apache-2.0 or GPL-2.0-or-later (`third/mbedtls/LICENSE`): the secure connection to GitHub for the Community tab.
+- **Mozilla's root certificates**, MPL-2.0, in the form of the curl project (`third/cacert.pem`): show that it really is GitHub.
