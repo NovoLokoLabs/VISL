@@ -44,8 +44,8 @@ inline bool g_loaded = false, g_running = false;
 inline long long g_asked = 0;
 inline std::deque<std::string> g_pics;            // pictures to fetch
 inline std::map<std::string, long long> g_pic_no; // no picture: file name -> when it was tried
-inline std::string g_pic_now;
-inline bool g_pic_runs = false;
+inline std::set<std::string> g_pic_now;           // being fetched, up to four at once
+inline int g_pic_runs = 0;
 
 inline std::string home() {
     return g_dir + "/community";
@@ -333,6 +333,7 @@ inline void last_list() { // the list of the last time, at once: the new one may
     g_rows.swap(n);
     g_loaded = true;
 }
+inline void want_picture(const std::string &id); // under g_m
 inline std::string load_list() {
     std::string t;
     const fetch::Result r = fetch::text(g_list_url, 4 << 20, t);
@@ -349,6 +350,9 @@ inline std::string load_list() {
     std::lock_guard<std::mutex> l(g_m);
     g_rows.swap(n);
     g_loaded = true;
+    int first = 0; // the pictures of the first page, before the page asks for them
+    for (auto &x : g_rows)
+        if (first < 12 && !x.second.pic.empty() && !exists(pics() + "/" + x.second.pic)) want_picture(x.first), first++;
     return r.err;
 }
 
@@ -495,21 +499,23 @@ inline bool thread(void *(*f)(void *)) {
     pthread_attr_destroy(&a);
     return ok;
 }
-inline void *draw(void *) { // the pictures, one after the other, beside the work on mods; ends when there are no more
+inline void *draw(void *) { // the pictures, beside the work on mods; ends when there are no more
     folder(home());
     folder(pics());
-    for (;;) {
-        std::string name, url;
+    for (std::string name;;) {
+        std::string url;
         {
             std::lock_guard<std::mutex> l(g_m);
-            g_pic_now.clear();
+            g_pic_now.erase(name);
+            name.clear();
             while (!g_pics.empty() && name.empty()) {
                 auto f = g_rows.find(g_pics.front());
                 g_pics.pop_front();
-                if (f != g_rows.end()) name = f->second.pic, url = f->second.t["image"];
+                if (f != g_rows.end() && !g_pic_now.count(f->second.pic))
+                    name = f->second.pic, url = f->second.t["image"];
             }
-            if (name.empty()) return g_pic_runs = false, nullptr;
-            g_pic_now = name;
+            if (name.empty()) return g_pic_runs--, nullptr;
+            g_pic_now.insert(name);
         }
         const std::string to = pics() + "/" + name;
         std::string b;
@@ -521,6 +527,14 @@ inline void *draw(void *) { // the pictures, one after the other, beside the wor
         else
             g_pic_no[name] = time(nullptr);
     }
+}
+inline void want_picture(const std::string &id) {
+    auto f = g_rows.find(id);
+    if (f == g_rows.end() || g_pic_now.count(f->second.pic) || g_pics.size() >= 50) return;
+    for (auto &x : g_pics)
+        if (x == id) return;
+    g_pics.push_back(id);
+    if (g_pic_runs < 4 && thread(draw)) g_pic_runs++;
 }
 inline void picture(const std::string &id, Reply &r) {
     std::string name, b;
@@ -542,11 +556,7 @@ inline void picture(const std::string &id, Reply &r) {
     auto bad = g_pic_no.find(name);
     if (bad != g_pic_no.end() && now - bad->second <= 600 && now >= bad->second) return;
     r = {"202 Accepted", "text/plain", "wait"};
-    if (g_pic_now == name || g_pics.size() >= 50) return;
-    for (auto &x : g_pics)
-        if (x == id) return;
-    g_pics.push_back(id);
-    if (!g_pic_runs) g_pic_runs = thread(draw);
+    want_picture(id);
 }
 inline void add(char what, const std::string &id) {
     std::lock_guard<std::mutex> l(g_m);

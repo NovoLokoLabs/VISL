@@ -145,7 +145,7 @@ h1{flex:1}#pill{width:auto;max-width:56%;margin:0;min-height:4.8rem;padding:.6re
 <h1 aria-label="VI Script Loader">SCRIPT<br>LOADER</h1>
 <!-- another tab: one more button here and one more .view with id "view-<name>" below; keys follow by themselves -->
 <nav id="tabs" role="tablist"><i class="k" aria-hidden="true">L1</i><button class="tab" role="tab" data-f data-tab="mods" aria-selected="true"><svg><use href="#i-mods"/></svg>Mods</button><button class="tab" role="tab" data-f data-tab="community" aria-selected="false"><svg><use href="#i-get"/></svg>Community</button><button class="tab" role="tab" data-f data-tab="settings" aria-selected="false"><svg><use href="#i-log"/></svg>Log</button><i class="k" aria-hidden="true">R1</i></nav>
-<div id="pill" role="status"><span id="palm"><i id="glow"></i><svg><use href="#i-game"/></svg></span><span class="now"><span id="lead">GTA VI</span><span id="state">Loading…</span></span></div>
+<div id="pill" role="status"><span id="palm"><i id="glow"></i><svg><use href="#i-game"/></svg></span><span class="now"><span id="lead">VISL</span><span id="state">Loading…</span></span></div>
 </div></header>
 <div id="err" class="note red" role="alert" hidden><svg><use href="#i-stop"/></svg><p id="told"></p></div>
 <div id="crash" class="note red" role="alert" hidden><svg><use href="#i-stop"/></svg><p id="why"></p><button id="ok" class="btn" data-f>OK</button></div>
@@ -192,9 +192,9 @@ const HEAD={method:"POST",headers:{"X-VISL":"1"}},NONE=["",""];
 let data=null,chosen="",tab="mods",pop=null;const rows=new Map();
 
 /* ---- one request at a time; each has 10 s ---- */
-let line=Promise.resolve(),open_=0;
+let line=Promise.resolve(),open_=0,cut=null;
 function ask(url,o){
-  open_++;const p=line.then(()=>{const c=window.AbortController?new AbortController():null,h=Object.assign({},o);if(c)h.signal=c.signal;let t;
+  open_++;const p=line.then(()=>{const c=window.AbortController?new AbortController():null,h=Object.assign({cache:"no-store"},o);if(c)h.signal=c.signal;cut=c;let t;
     const slow=new Promise((a,b)=>{t=setTimeout(()=>{b(Error("slow"));if(c)c.abort()},10000)});
     return Promise.race([fetch(url,h).then(r=>r.text().then(x=>({ok:r.ok,code:r.status,text:x}))),slow]).then(x=>{clearTimeout(t);return x},e=>{clearTimeout(t);throw e})});
   line=p.then(()=>{open_--},()=>{open_--});return p}
@@ -431,5 +431,7 @@ function frames(why){if(timing||told>=60)return;timing=true;const t0=performance
 note("page "+innerWidth+"x"+innerHeight+" x"+devicePixelRatio+", "+navigator.userAgent);
 
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){poll();if(data&&chosen)fill()}});
-if(document.hidden)call("/api/status");else poll();setInterval(poll,3000);
+/* until the first answer: ask again beside a request that hangs */
+function first(n){if(data||n>8)return;fetch("/api/status",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{if(t&&!data){seen=++sent;if(cut)cut.abort();last=t;dead=false;tell("");show(JSON.parse(t))}}).catch(()=>{});setTimeout(()=>first(n+1),1500)}
+if(document.hidden)call("/api/status");else poll();setTimeout(()=>first(0),1000);setInterval(poll,3000);
 </script></body></html>

@@ -1,5 +1,6 @@
 // VISL: the small web server. One request at a time, only small answers.
 #pragma once
+#include <chrono>
 #include "community.hpp"
 #include "mods.hpp"
 #ifdef _WIN32
@@ -54,17 +55,23 @@ inline int web_open() {
     return s;
 }
 inline void web_one(int c) {
-    limit(c, 5);
+    limit(c, 2);
     std::string q;
-    char b[4096];
+    char b[4096]; // browsers open connections ahead and say nothing on them
     while (q.find("\r\n\r\n") == std::string::npos && q.size() < 16384) {
         int n = (int)recv(c, b, sizeof b, 0);
         if (n <= 0) break;
         q.append(b, n);
     }
     if (q.find("\r\n\r\n") != std::string::npos) {
+        const auto t0 = std::chrono::steady_clock::now();
         Reply r;
         if (!web_more(q, r)) r = answer(q);
+        limit(c, 5);
+        const long long ms =
+            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+        if (ms > 700)
+            logf("web: %s took %lld ms", q.substr(0, std::min<size_t>(q.find_first_of("?\r"), 60)).c_str(), ms);
         char h[256];
         int n = snprintf(
             h, sizeof h,

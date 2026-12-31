@@ -3423,7 +3423,7 @@ static void *web_thread(void *) { // rest mode kills listening sockets: open aga
         if (c >= 0) {
             bad = 0;
             pthread_t t;
-            if (__atomic_add_fetch(&g_visitors, 1, __ATOMIC_RELAXED) > 12 ||
+            if (__atomic_add_fetch(&g_visitors, 1, __ATOMIC_RELAXED) > 48 ||
                 pthread_create(&t, 0, web_visitor, (void *)(intptr_t)c)) {
                 __atomic_sub_fetch(&g_visitors, 1, __ATOMIC_RELAXED);
                 close(c);
