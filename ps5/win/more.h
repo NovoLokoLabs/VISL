@@ -361,7 +361,19 @@ static u32 opener_do(u32 b, u8 *d) {
     }
     return b;
 }
+// Report only the buttons, sticks and triggers exposed by VISL. No host rumble.
+W(u32, XInputGetCapabilities, (u32 who, u32 flags, u8 *out)) {
+    if (!out || who >= 4 || flags > 1) return 87;
+    u8 data[256];
+    if (who || !visl_pad || !visl_pad(data)) return 1167;
+    // XINPUT_CAPABILITIES, little endian. Type, subtype, flags, gamepad and vibration.
+    static const u8 caps[20] = {1, 1, 0, 0, 0xff, 0xf3, 0xff, 0xff,
+                                0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0};
+    memcpy(out, caps, sizeof caps);
+    return 0;
+}
 W(u32, XInputGetState, (u32 who, u32 *o)) {
+    if (!o || who >= 4) return 87;
     u8 d[256];
     if (who || !visl_pad || !visl_pad(d)) return 1167;
     u32 b;

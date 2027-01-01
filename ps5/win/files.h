@@ -970,7 +970,9 @@ W(i32, FindClose, (H h)) {
     put(s);
     return 1;
 }
+#include "local_maps.h"
 W(i32, CloseHandle, (H h)) {
+    if (close_section(h)) return 1;
     if (f_close(h)) return 1;
     if (!ev_close(h)) snap_close(h);
     return 1;

@@ -769,9 +769,9 @@ static bool kernel_name(const char *n) {
         "ntdll",          "bcryptprimitives",
         "bcrypt",         "user32",
         "gdi32",          "gdiplus",
-        "winmm",          "shell32",
+        "winmm",          "shell32", "shlwapi",
         "ole32",          "combase",
-        "xinput1_4",
+        "xinput1_4", "xinput1_3", "xinput9_1_0",
 #ifdef VICEHOOK
         "vicehook",
 #endif
@@ -791,6 +791,8 @@ static bool kernel_name(const char *n) {
 }
 static H module(const char *n) {
     if (!n && pcgame()) return (H)pcgame()->base;
+    // Kerosene pads::programHas and vpreview::tryDirs accept a missing executable.
+    if (!n && now && same(now->name,"Kerosene/Kerosene.asi")) return 0;
     if (!n) end("it looks for the game's Xbox code: that is not on a PS5, it needs a .visl version");
     return kernel_name(n) ? KERNEL : 0;
 }
@@ -864,13 +866,6 @@ W(const char *, GetCommandLineA, ()) {
 static const wc WCMD[] = {'v', 'i', 's', 'l', 0}, WNONE[2] = {0, 0};
 W(const wc *, GetCommandLineW, ()) {
     return WCMD;
-}
-W(const wc *, GetEnvironmentStringsW, ()) {
-    return WNONE;
-}
-W(u32, GetEnvironmentVariable, (const void *, void *, u32)) {
-    last_error = 203;
-    return 0;
 }
 W(u32, GetACP, ()) {
     return 1252;
@@ -1718,6 +1713,12 @@ W(i32, puts, (const char *s)) {
 #endif
 #pragma clang attribute pop
 #define W(t, n, a) static MS t w_##n a
+#include "k_environment.h"
+#include "k_window.h"
+#include "k_misc.h"
+#include "k_rc.h"
+#include "trio_stream.h"
+#include "trio_title.h"
 W(void, exit_lib, (H, u32 c)) {
     w_ExitThread(c);
 }
@@ -1776,6 +1777,81 @@ struct entry {
 #define E(n) {#n, (void *)w_##n}
 #define A(n, f) {#n, (void *)w_##f}
 static const entry LIST[] = {
+    E(CallWindowProcW),
+    E(CancelIoEx),
+    E(CombineRgn),
+    E(CompareFileTime),
+    E(CompareStringW),
+    E(CreateRectRgn),
+    E(EnumSystemLocalesW),
+    E(EqualRect),
+    E(EqualRgn),
+    E(FindResourceW),
+    E(FindWindowExW),
+    E(GetClassLongPtrW),
+    E(GetDateFormatW),
+    E(GetFinalPathNameByHandleW),
+    E(GetGUIThreadInfo),
+    E(GetLocaleInfoW),
+    E(GetLogicalDriveStringsW),
+    E(GetMessageTime),
+    E(GetMonitorInfoW),
+    E(GetOverlappedResult),
+    E(GetProcessTimes),
+    E(GetPropW),
+    A(GetRawInputData, kNoInput),
+    A(GetThreadContext, kDenied),
+    E(GetTimeFormatW),
+    E(GetUserDefaultLCID),
+    E(GetWindow),
+    E(GetWindowDisplayAffinity),
+    E(GetWindowLongW),
+    E(GetWindowRgn),
+    E(HeapQueryInformation),
+    A(HidD_FreePreparsedData, kUnsupported),
+    A(HidD_GetAttributes, kUnsupported),
+    E(HidD_GetHidGuid),
+    A(HidD_GetPreparsedData, kUnsupported),
+    A(HidP_GetCaps, kHidCaps),
+    E(IsValidLocale),
+    A(K32GetMappedFileNameW, kUnsupported),
+    A(K32QueryWorkingSetEx, kUnsupported),
+    E(LoadResource),
+    E(LockResource),
+    E(MonitorFromWindow),
+    A(OpenThread, kDenied),
+    A(QueryDosDeviceW, kUnsupported),
+    E(RegCloseKey),
+    E(RegCreateKeyExA),
+    E(RegOpenKeyExA),
+    E(RegQueryValueExA),
+    E(RegSetValueExA),
+    A(RtlAddFunctionTable, kDenied),
+    E(SetEnvironmentVariableA),
+    E(SetEnvironmentVariableW),
+    E(SetPropW),
+    E(SetThreadDpiAwarenessContext),
+    E(SetWindowDisplayAffinity),
+    E(SetWindowRgn),
+    A(SetupDiDestroyDeviceInfoList, kUnsupported),
+    A(SetupDiEnumDeviceInterfaces, kUnsupported),
+    A(SetupDiGetClassDevsW, kNoDevice),
+    A(SetupDiGetDeviceInterfaceDetailW, kUnsupported),
+    E(SizeofResource),
+    A(SuspendThread, kNoInput),
+    A(Thread32First, kNoMore),
+    A(Thread32Next, kNoMore),
+    A(WinHttpCloseHandle, kOffline),
+    A(WinHttpConnect, kOffline),
+    A(WinHttpOpen, kOffline),
+    A(WinHttpOpenRequest, kOffline),
+    A(WinHttpQueryHeaders, kOffline),
+    A(WinHttpReadData, kOffline),
+    A(WinHttpReceiveResponse, kOffline),
+    A(WinHttpSendRequest, kOffline),
+    A(WinHttpSetOption, kOffline),
+    A(WinHttpSetTimeouts, kOffline),
+    A(WriteProcessMemory, kDenied),
     E(GetLastError),
     E(SetLastError),
     E(GetProcessHeap),
@@ -1902,9 +1978,9 @@ static const entry LIST[] = {
     E(GetCommandLineA),
     E(GetCommandLineW),
     E(GetEnvironmentStringsW),
-    A(FreeEnvironmentStringsW, one),
-    A(GetEnvironmentVariableA, GetEnvironmentVariable),
-    A(GetEnvironmentVariableW, GetEnvironmentVariable),
+    E(FreeEnvironmentStringsW),
+    E(GetEnvironmentVariableA),
+    E(GetEnvironmentVariableW),
     E(GetACP),
     A(GetOEMCP, GetACP),
     A(IsValidCodePage, one),
@@ -1931,6 +2007,20 @@ static const entry LIST[] = {
     E(GdiplusShutdown),
     E(GdipCreateBitmapFromScan0),
     E(GdipLoadImageFromFile),
+    E(SHCreateMemStream),
+    E(GdipLoadImageFromStream),
+    E(GetRawInputDeviceList),
+    E(GetRawInputDeviceInfoW),
+    E(GetThreadTimes),
+    E(CreateFontA),
+    E(EnumFontFamiliesExA),
+    E(SetBkMode),
+    E(SetTextColor),
+    E(DrawTextA),
+    E(PlaySoundA),
+    E(CoInitializeEx),
+    E(TerminateThread),
+
     E(GdipSaveImageToFile),
     E(GdipDisposeImage),
     E(GdipGetImageWidth),
@@ -1981,7 +2071,7 @@ static const entry LIST[] = {
     E(GdiFlush),
     E(CreateDIBSection),
     E(SelectObject),
-    E(DeleteObject),
+    A(DeleteObject, DeleteObjectK),
     E(RegisterClassW),
     E(RegisterClassExW),
     E(DefWindowProcW),
@@ -2061,6 +2151,7 @@ static const entry LIST[] = {
     E(SHGetKnownFolderPath),
     E(DragQueryFileW),
     E(XInputGetState),
+    E(XInputGetCapabilities),
     A(XInputSetState, no_pad),
     E(malloc),
     E(free),
@@ -2215,6 +2306,9 @@ static const entry LIST[] = {
     E(FindNextFileW),
     E(FindFirstFileExW),
     E(FindClose),
+    E(CreateFileMappingW),
+    E(MapViewOfFile),
+    E(UnmapViewOfFile),
     E(CloseHandle),
     E(GetPrivateProfileStringA),
     E(GetPrivateProfileStringW),
@@ -2868,6 +2962,9 @@ extern "C" void asi_stop(const vise_host_api_v1 *, void *, asi_desc *d) {
 #ifdef VICEHOOK
     vh_free(d);
 #endif
+    kdrop(d);
+    drop_sections(d);
+    drop_streams(d);
     windows_gone(d);
     seen_gone(d);
     opener_gone(d);
