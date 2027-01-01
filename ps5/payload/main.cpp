@@ -2428,7 +2428,7 @@ static void find_pngs(const std::string &dir, const std::string &name, const std
                 else
                     logf("cannot read %s", p.c_str());
             }
-        } else if (depth < 3 && is_dir(p))
+        } else if (depth < 3 && !(!depth && f == "scripts") && is_dir(p))
             find_pngs(p, name + f + "/", text, depth + 1);
     }
 }
@@ -3062,8 +3062,8 @@ static bool find_places() {
 }
 #include "ending.hpp"
 #define DUMPS "/user/devlog/system/sce_coredumps.0"
-static time_t g_began;
-static int g_end;
+static time_t g_began, g_moved, g_dump_at;
+static int g_end; // g_moved: when the scripts were last seen going on
 static std::string g_dump, g_told, g_at_work;
 static void game_session(pid_t pid) {
     g_pid = pid;
@@ -3169,7 +3169,7 @@ static void game_session(pid_t pid) {
     copies_step(true);
     load_mods(mods);
     const int64_t in_at = now_ms();
-    bool fresh = !g_book.known;
+    bool good = false, fresh = !g_book.known;
     // crash warning: a mod that stays "running" while the script ticks stand still, and then the game is gone
     char mod[48] = "", last_mod[48] = "";
     uint32_t nat = 0, tk = 0, last_tk = 0, seen_tk = ~0u;
@@ -3194,8 +3194,10 @@ static void game_session(pid_t pid) {
             if (!alive(pid)) break;
             pump_log();
             if (tk == seen_tk && g_end != ending::CRASH) {
-                if (ending::dump(DUMPS, g_began - 2, g_dump, g_told) == ending::CRASH) g_end = ending::CRASH;
-            }
+                if (ending::dump(DUMPS, g_began - 2, g_dump, g_told, &g_dump_at) == ending::CRASH)
+                    g_end = ending::CRASH;
+            } else if (tk != seen_tk && tk)
+                g_moved = time(0);
             seen_tk = tk;
         }
         snd.step(io, now);
@@ -3216,6 +3218,19 @@ static void game_session(pid_t pid) {
             if (!d.empty())
                 logf("%s: %zu KB in %lld ms%s", q.second.c_str(), d.size() >> 10, (long long)(now_ms() - t0),
                      ok ? "" : ", not taken");
+        }
+        if (!good && now - in_at > 60000 && g_moved && time(0) - g_moved < 5) {
+            good = true;
+            std::string old;
+            {
+                std::lock_guard<std::mutex> l(g_mu);
+                old = g_crash;
+            }
+            if (!old.empty()) {
+                set_crash("");
+                remove((g_dir + "/crash.txt").c_str());
+                logf("this start works: the message about the crash before is taken away");
+            }
         }
         if (fresh && now - in_at > 60000) {
             fresh = false;
@@ -3365,13 +3380,16 @@ static void game_over(pid_t was) {
     state("GTA VI is closed");
     std::string n;
     for (int i = 0; i < 40 && g_end != ending::CRASH; i++) {
-        const int r = ending::dump(DUMPS, g_began - 2, g_dump, g_told);
+        const int r = ending::dump(DUMPS, g_began - 2, g_dump, g_told, &g_dump_at);
         if (r != ending::NONE) g_end = r;
         const pid_t p = find_game();
         if (r == ending::BLIND || (p > 0 && p != was)) break;
         usleep(200000);
     }
-    const ending::words w = ending::tell(g_end, g_dump, g_at_work);
+    int on = 0;
+    for (auto &m : scan_mods()) on += m.on;
+    const ending::words w =
+        ending::tell(g_end, g_dump, g_at_work, g_moved && g_end == ending::CRASH ? (int)(g_dump_at - g_moved) : -1, on);
     logf("%s", w.log.c_str());
     if (g_end == ending::CRASH) g_told = g_dump;
     if (!w.page.empty()) set_crash(w.page);
@@ -3406,6 +3424,39 @@ static void *icon_thread(void *) {
     }
     return 0;
 }
+// NovoLokoLabs Core 1. A failed diagnostic write must not change normal error handling.
+#include <errno.h>
+#include <unistd.h>
+static void boot_marker(const char *line) {
+    const int saved = errno;
+    const int fd = open("/data/visl-startup-021.log", O_CREAT | O_APPEND | O_WRONLY, 0644);
+    if (fd >= 0) {
+        size_t left = 0;
+        while (line[left]) ++left;
+        while (left) {
+            ssize_t n = write(fd, line, left);
+            if (n < 0 && errno == EINTR) continue;
+            if (n <= 0) break;
+            line += n;
+            left -= (size_t)n;
+        }
+        close(fd);
+    }
+    errno = saved;
+}
+static void boot_error(const char *step, int code) {
+    const int saved = errno;
+    char buf[144];
+    snprintf(buf, sizeof(buf), "ERROR %s code=%d\n", step, code);
+    boot_marker(buf);
+    errno = saved;
+}
+__attribute__((constructor(101))) static void visl_startup_begin() {
+    boot_marker("=== VISL 0.2.1 NovoLokoLabs Core 1 | early constructor ===\n");
+}
+static void boot_directory(const char *path, mode_t mode) {
+    if (mkdir(path, mode) < 0 && errno != EEXIST) boot_error(path, errno);
+}
 static int g_visitors;
 static void *web_visitor(void *c) {
     web_one((int)(intptr_t)c);
@@ -3413,12 +3464,18 @@ static void *web_visitor(void *c) {
     return 0;
 }
 static void *web_thread(void *) { // rest mode kills listening sockets: open again when accept keeps failing
+    boot_marker("web thread entered\n");
+    bool started = false, reported = false;
     int s = -1, bad = 0;
     for (;;) {
         if (s < 0 && (s = web_open()) < 0) {
+            if (!reported) boot_marker("ERROR web_open failed, retrying\n");
+            reported = true;
             sleep(2);
             continue;
         }
+        if (!started) boot_marker("web listener open\n");
+        started = true;
         int c = accept(s, 0, 0);
         if (c >= 0) {
             bad = 0;
@@ -3439,26 +3496,6 @@ static void *web_thread(void *) { // rest mode kills listening sockets: open aga
         }
     }
 }
-static void end_older() { // a newer VISL takes over from the one that is running
-    int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PROC, 0};
-    size_t sz = 0;
-    if (sysctl(mib, 4, NULL, &sz, NULL, 0)) return;
-    sz += 4096;
-    uint8_t *b = (uint8_t *)malloc(sz);
-    if (!b) return;
-    if (!sysctl(mib, 4, b, &sz, NULL, 0))
-        for (uint8_t *p = b; p < b + sz;) {
-            kinfo_proc *k = (kinfo_proc *)p;
-            if (k->ki_structsize <= 0) break;
-            p += k->ki_structsize;
-            if (k->ki_pid > 0 && k->ki_pid != getpid() &&
-                (!strcmp(k->ki_comm, "vi-loader.elf") || !strcmp(k->ki_comm, "visl.elf"))) {
-                kill(k->ki_pid, SIGKILL);
-                sleep(1);
-            }
-        }
-    free(b);
-}
 extern "C" int mbedtls_hardware_poll(void *, unsigned char *o, size_t n,
                                      size_t *got) { // chance for the secure connection
     FILE *f = fopen("/dev/urandom", "rb");
@@ -3468,31 +3505,40 @@ extern "C" int mbedtls_hardware_poll(void *, unsigned char *o, size_t n,
     return *got == n ? 0 : -1;
 }
 int main() {
+    boot_marker("main entered\n");
     signal(SIGPIPE, SIG_IGN);
-    end_older();
-    if (access(g_dir.c_str(), F_OK) && !access("/data/vi-loader", F_OK)) rename("/data/vi-loader", g_dir.c_str());
-    mkdir(g_dir.c_str(), 0777);
-    mkdir((g_dir + "/mods").c_str(), 0777);
-    mkdir((g_dir + "/lib").c_str(), 0777);
-    mkdir((g_dir + "/fixes").c_str(), 0777);
-    chmod((g_dir + "/fixes").c_str(), 0777);
-    mkdir((g_dir + "/saves").c_str(), 0777);
-    chmod(g_dir.c_str(), 0777);
-    chmod((g_dir + "/mods").c_str(), 0777);
-    chmod((g_dir + "/lib").c_str(), 0777);
+    boot_marker("checking instance lock\n");
     int lock = socket(AF_INET, SOCK_DGRAM, 0);
     sockaddr_in a{};
     a.sin_family = AF_INET;
     a.sin_port = htons(WEB_PORT + 1);
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     if (lock < 0 || bind(lock, (sockaddr *)&a, sizeof a)) {
-        notify("🚨 VISL is stuck, restart your PS5");
+        boot_error(lock < 0 ? "lock socket" : "lock bind", errno);
+        if (lock >= 0) close(lock);
+        notify("VISL NovoLokoLabs Core 1: cannot acquire instance lock. See startup log.");
         return 1;
     }
+    boot_marker("lock acquired, preparing folders\n");
+    if (access(g_dir.c_str(), F_OK) && !access("/data/vi-loader", F_OK)) rename("/data/vi-loader", g_dir.c_str());
+    boot_directory(g_dir.c_str(), 0777);
+    boot_directory((g_dir + "/mods").c_str(), 0777);
+    boot_directory((g_dir + "/lib").c_str(), 0777);
+    boot_directory((g_dir + "/fixes").c_str(), 0777);
+    chmod((g_dir + "/fixes").c_str(), 0777);
+    boot_directory((g_dir + "/saves").c_str(), 0777);
+    chmod(g_dir.c_str(), 0777);
+    chmod((g_dir + "/mods").c_str(), 0777);
+    chmod((g_dir + "/lib").c_str(), 0777);
+    boot_marker("folder setup returned\n");
     syscall(SYS_thr_set_name, -1, "visl.elf");
     g_log = fopen((g_dir + "/payload.log").c_str(), "w");
+    if (g_log) boot_marker("payload.log opened\n");
+    else boot_error("payload.log", errno);
     title_installed();
-    logf("VISL 0.2.0, firmware %08x, game %s %s", kernel_get_fw_version(), title(), game_version().c_str());
+    boot_marker("title check returned\n");
+    logf("VISL 0.2.1, firmware %08x, game %s %s", kernel_get_fw_version(), title(), game_version().c_str());
+    boot_marker("loading configuration\n");
     own_fixes(); // before anything reads them
     community::game_open = [] { return find_game() > 0; };
     community::say = [](const char *t) { logf("%s", t); };
@@ -3504,19 +3550,29 @@ int main() {
         sets::load();
     }
     pthread_t t;
-    pthread_create(&t, 0, web_thread, 0);
+    boot_marker("configuration loaded, creating web thread\n");
+    int web_rc = pthread_create(&t, 0, web_thread, 0);
+    if (web_rc) {
+        boot_error("web thread", web_rc);
+        notify("VISL NovoLokoLabs Core 1: web thread failed.");
+        return 1;
+    }
+    boot_marker("scanning mods\n");
     {
         int n = 0;
         for (auto &m : scan_mods()) n += m.on;
+        boot_marker("mod scan returned, requesting notification\n");
         if (n)
-            notify("🌅 VISL ready, %d mod%s on", n, n == 1 ? "" : "s");
+            notify("VISL 0.2.1 NovoLokoLabs Core 1, %d mod%s on", n, n == 1 ? "" : "s");
         else
-            notify("🌅 VISL ready, no mods on");
+            notify("VISL 0.2.1 NovoLokoLabs Core 1, no mods on");
     }
+    boot_marker("notification call returned\n");
     if (!pthread_create(&t, 0, icon_thread, 0)) pthread_detach(t);
     if (!pthread_create(&t, 0, phone_thread, 0)) pthread_detach(t);
     if (find_game() <= 0) g_cp.closed_at = now_ms();
     if (!pthread_create(&t, 0, copies_thread, 0)) pthread_detach(t);
+    boot_marker("entering game wait loop\n");
     for (;;) {
         state("Waiting for GTA VI");
         phone_wish();
@@ -3525,6 +3581,7 @@ int main() {
         if (p > 0) {
             g_cp.on = true;
             g_began = time(0);
+            g_moved = g_dump_at = 0;
             g_end = ending::NONE;
             g_dump.clear();
             g_at_work.clear();

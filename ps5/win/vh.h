@@ -75,6 +75,7 @@ struct vsub {
     vsub *next;
 };
 struct vscript {
+    u32 trace; bool yielded;
     vh_fn fn;
     u32 tid;
     vscript *next;
@@ -395,6 +396,7 @@ __asm__(".text\n.p2align 4\n.globl vh_stub\n.hidden vh_stub\n.set vh_no,0\nvh_st
 static MS u32 vh_script(void *p) {
     vscript *s = (vscript *)p;
     s->tid = my_id();
+    if (s->trace) { text t; say(t << "[Core 1] Kerosene script entered " << (s->trace==1 ? "UI" : "worker")); }
     ((MS void (*)(void *))s->fn)(s->user);
     s->tid = 0;
     s->fn = 0;
@@ -413,6 +415,10 @@ static bool vh_add(H m, vh_fn fn, void *user) {
     s->user = user;
     s->mod = m;
     s->next = vs()->scripts;
+    if (same(now->name,"Kerosene/Kerosene.asi")) {
+        s->trace=s->next ? 2 : 1;
+        text t; say(t << "[Core 1] Kerosene script registered " << (s->trace==1 ? "UI" : "worker"));
+    }
     vs()->scripts = s;
     H h = thr_new((void *)vh_script, s, 0, 0);
     if (h) {
@@ -460,6 +466,14 @@ W(void, scriptWait, (u32 ms)) {
     if (!in_script()) {
         w_Sleep(ms ? ms : 1);
         return;
+    }
+    if (me && me->script && me->arg && same(now->name,"Kerosene/Kerosene.asi")) {
+        for (auto *s=m->scripts; s; s=s->next)
+            if (s==me->arg && s->trace && !s->yielded) {
+                s->yielded=true;
+                text t; say(t << "[Core 1] Kerosene first wait " << (s->trace==1 ? "UI" : "worker"));
+                break;
+            }
     }
     layer_done();
     vwait w = {m, m->frame, us() + (i64)ms * 1000 - 500};

@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 W = os.environ["PS5_PAYLOAD_SDK"].replace("\\", "/")
+CRT1 = os.environ.get("VISL_CRT1") or W + "/target/lib/crt1.o"
 L = "../third/luau"
 os.environ["PS5_PAYLOAD_SDK"] = W.replace("/", "\\")
 os.environ["PATH"] += ";" + W.replace("/", "\\") + "\\win"
@@ -173,7 +174,7 @@ run(
     "build/comp/icon.o",
     "--sysroot",
     W,
-    W + "/target/lib/crt1.o",
+    CRT1,
     "-lc",
     "-lkernel_sys",
     "-lSceLibcInternal",
@@ -278,7 +279,7 @@ e = run(
     *tls,
     "--sysroot",
     W,
-    W + "/target/lib/crt1.o",
+    CRT1,
     "-lc++",
     "-lc++abi",
     "-lunwind",

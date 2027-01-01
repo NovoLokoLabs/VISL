@@ -4,3 +4,4 @@ __pycache__/
 *.o
 *.visl
 *.elf
+ps5/src/data.c

@@ -11,7 +11,7 @@ out = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '.'); os.makedirs(ou
 def P(n): return os.path.join(out, n)
 # -Werror: a [CTL+...] that can't be RIP-relative (an index register) would be a truncated absolute address: fail the
 # build. -w-ea-absolute: plain game addresses under DEFAULT REL are meant to stay absolute (ctl.inc).
-def nasm(src, dst): subprocess.check_call(['nasm', '-Werror', '-w-ea-absolute', '-f', 'bin', '-I', out + '/', '-I', HERE + '/', src, '-o', dst])
+def nasm(src, dst): subprocess.check_call(['nasm', '-Werror', '-w-ea-absolute', '-f', 'bin', '-I', out + '/', '-I', HERE + '/', src, '-o', dst], cwd=out)
 
 # cave -> (source, size limit (the runtime's buffer for it), C form)
 CAVES = [('LOAD', 'load.asm', 0x3c0, 'array'), ('EV', 'ev.asm', 100, 'array'), ('WK', 'wk.asm', 0xc0, 'define'),
@@ -20,7 +20,8 @@ CAVES = [('LOAD', 'load.asm', 0x3c0, 'array'), ('EV', 'ev.asm', 100, 'array'), (
          ('OPTIONS', 'options.asm', 192, 'define'), ('OWNTEX', 'owntex.asm', 1024, 'define'), ('AREA', 'area.asm', 192, 'define')]   # position independent, reserved by tag for home icons
 
 src = open(os.path.join(HERE, 'nt.asm')).read()
-open(P('_nt_map.asm'), 'w').write('[map symbols %s]\n' % P('_nt.map') + src)
+# NASM splits a map directive on spaces. Write beside the generated source.
+open(P('_nt_map.asm'), 'w').write('[map symbols _nt.map]\n' + src)
 nasm(P('_nt_map.asm'), P('nt.bin'))
 syms = {}
 for line in open(P('_nt.map')):

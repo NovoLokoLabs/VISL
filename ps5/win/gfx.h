@@ -7,7 +7,7 @@ struct visl_glyph {
     i32 sw, sh;
 };
 extern "C" int WEAK visl_letter(int weight, u32 code, float size, visl_glyph *o);
-enum { G_BMP = 0x31504D42, G_GR, G_PEN, G_BRUSH, G_PATH, G_FAM, G_FONT, G_FMT, G_ATTR, G_DC, G_DIB };
+enum { G_BMP = 0x31504D42, G_GR, G_PEN, G_BRUSH, G_PATH, G_FAM, G_FONT, G_FMT, G_ATTR, G_DC, G_DIB, G_TITLE };
 static inline float ab(float v) {
     return __builtin_fabsf(v);
 }
@@ -55,6 +55,7 @@ struct gfam {
 struct gfont {
     u32 kind, face;
     float size;
+    u32 selected;
 };
 struct gfmt {
     u32 kind, flags, al, line, trim;
@@ -76,8 +77,11 @@ struct gdib {
 struct gdc {
     u32 kind;
     gdib *sel;
-    void *base;
+    gfont *font;
+    u32 color;
+    i32 mode;
 };
+static gfont TITLE0={G_TITLE,0,16.f};
 template <class T> static T *g_new(u32 k) {
     T *t = (T *)get(sizeof(T), true);
     if (t) t->kind = k;
@@ -1825,6 +1829,8 @@ W(void *, CreateCompatibleDC, (void *)) {
     return g_new<gdc>(G_DC);
 }
 W(i32, DeleteDC, (void *p)) {
+    gdc *c = g_is<gdc>(p, G_DC);
+    if (c && c->font) --c->font->selected;
     return !g_del<gdc>(p, G_DC);
 }
 W(i32, GdiFlush, ()) {
@@ -1862,6 +1868,13 @@ static gdib DIB0 = {G_DIB, 1, 1, 4, 32, false, 0};
 W(void *, SelectObject, (void *p, void *o)) {
     gdc *c = g_is<gdc>(p, G_DC);
     if (!c) return 0;
+    if (o == &TITLE0 || (o != &DIB0 && g_is<gfont>(o,G_TITLE))) {
+        gfont *old=c->font ? c->font : &TITLE0;
+        if (c->font) --c->font->selected;
+        c->font=o==&TITLE0 ? nullptr : (gfont*)o;
+        if (c->font) ++c->font->selected;
+        return old;
+    }
     gdib *d = o == &DIB0 ? 0 : g_is<gdib>(o, G_DIB);
     if (!d && o != &DIB0) return 0;
     void *was = c->sel ? (void *)c->sel : (void *)&DIB0;
@@ -1869,7 +1882,8 @@ W(void *, SelectObject, (void *p, void *o)) {
     return was;
 }
 W(i32, DeleteObject, (void *o)) {
-    if (o == &DIB0) return 1;
+    if (o == &DIB0 || o == &TITLE0) return 1;
+    if (auto *f = g_is<gfont>(o,G_TITLE)) return !f->selected && !g_del<gfont>(o,G_TITLE);
     gdib *d = g_is<gdib>(o, G_DIB);
     if (!d) return 0;
     free(d->px);

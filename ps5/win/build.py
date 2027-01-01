@@ -44,7 +44,7 @@ def one(x):
             o,
         ],
         [
-            "ld.lld.exe",
+            "ld.lld.exe" if os.name == "nt" else "ld.lld", "-m", "elf_x86_64",
             "-shared",
             "-Bsymbolic",
             "--gc-sections",

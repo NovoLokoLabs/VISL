@@ -8,7 +8,11 @@ mkdir -p $O/plain; VISL_PLAIN=1 python visl_app.py $O/plain > $O/plain/screen.tx
 python runtime/mkcaves.py $O > /dev/null; python tools/gametable.py header $O/gamesyms.h game/01.002.001.txt > /dev/null
 python -c 'import sys; sys.path.insert(0,"layout"); from phonekit import framework; framework.build(sys.argv[1])' $O > $O/files.txt
 V=$(sed -n 's/^#define FB_VERSION *"\([^"]*\)".*/\1/p' runtime/proto.h | head -1)
+extra=()
+for lib in SceLibcInternal SceNet; do
+  if [ -f "$W/target/lib/lib$lib.so" ] || [ -f "$W/target/lib/lib$lib.a" ]; then extra+=("-l$lib"); fi
+done
 clang -target x86_64-sie-ps5 -isysroot "$W" -isystem "$W/target/include" -L "$W/target/lib" -fno-stack-protector -fno-plt -femulated-tls -Wall -Wno-unused-function -Wno-unused-command-line-argument -Os -ffunction-sections -fdata-sections -Wl,--gc-sections -Wl,-s -nostartfiles \
-  -o ../build/visl-phone.elf -DPHONED_VERSION="\"$V\"" -DFB_STAMP="\"PHSTAMP:visl:$(date +%s)\"" -Iruntime -I$O runtime/host.c --sysroot "$W" "$W/target/lib/crt1.o" -lc -lkernel_web -lpthread
+  -o ../build/visl-phone.elf -DPHONED_VERSION="\"$V\"" -DFB_STAMP="\"PHSTAMP:visl:$(date +%s)\"" -Iruntime -I$O runtime/host.c --sysroot "$W" "${VISL_CRT1:-$W/target/lib/crt1.o}" -lc -lkernel_web -lpthread "${extra[@]}"
 wait $S; wait $S2; ls -l ../build/visl-phone.elf | awk '{print "phone host", $5}'
 python pack.py $O
