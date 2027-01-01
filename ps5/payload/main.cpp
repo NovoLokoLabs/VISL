@@ -2759,6 +2759,12 @@ static void wanted(const std::string &t, std::set<std::string> &w) {
 // cars of Vehicle Forge: VehicleForge/addons.tsv (or the older VehicleSDKStudio/addons.tsv) anywhere in a mod's folder,
 // for vise.vehicle_addons
 static void find_addons(const std::string &dir, std::string &out, int depth = 0) {
+    // Independent of the PC asset index. A candidate must still pass the live registry checks.
+    if (is_dir(dir + "/TDBBikeLife/VISL")) {
+        std::string path = dir + "/TDBBikeLife/VISL/bikes.tsv", rows;
+        if (read_file(path, rows, 4096) && rows.find_first_of("\1\2") == std::string::npos)
+            out += "\2" + path + "\n" + rows + "\n";
+    }
     for (const char *n : {"/VehicleForge", "/VehicleSDKStudio"})
         if (is_dir(dir + n) && !access((dir + n + "/addons.tsv").c_str(), F_OK)) {
             std::string t;

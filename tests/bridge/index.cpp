@@ -30,7 +30,7 @@ static bool ends(const string &s, const string &tail) {
     return s.size() >= tail.size() && s.compare(s.size() - tail.size(), tail.size(), tail) == 0;
 }
 static bool read_file(const string &p, string &s, unsigned max) {
-    if (fs::file_size(p) > max) return false;
+    if (!fs::is_regular_file(p) || fs::file_size(p) > max) return false;
     std::ifstream f(p, std::ios::binary);
     s.assign(std::istreambuf_iterator<char>(f), {});
     return !!f;
@@ -85,6 +85,27 @@ int main() {
     make(dir + "Bikes/b0/ignored.bin", 1024);
     plugs::Plug bike{"Bikes/Loader.asi", "ViceHook.dll............."};
     verify(bike, 205, 213);
+    for (int i = 0; i < 21; ++i) make(dir + "VISL/b" + std::to_string(i) + ".pft", 300);
+    make(dir + "VISL/vehiclecontent.zmt", 96);
+    make(dir + "VISL/vehiclehandling.zmt", 96);
+    make(dir + "VISL/unrelated.zmt", 96);
+    plugs::Plug cached{"Bikes/Loader.asi", "ViceHook.dll............."};
+    verify(cached, 228, 236);
+    const string bikes = dir + "VISL/bikes.tsv";
+    std::ofstream(bikes, std::ios::binary) << "ducativ4\tDucati\n";
+    make(dir + "VISL/registry.json", 200);
+    plugs::Plug withList{"Bikes/Loader.asi", "ViceHook.dll............."};
+    verify(withList, 228, 238);
+    string list;
+    find_addons("fixtures/mods/Bikes", list);
+    assert(list == "\2" + bikes + "\nducativ4\tDucati\n\n");
+    list.clear();
+    std::ofstream(bikes, std::ios::binary) << "\1spoof";
+    find_addons("fixtures/mods/Bikes", list);
+    assert(list.empty());
+    make(bikes, 4097);
+    find_addons("fixtures/mods/Bikes", list);
+    assert(list.empty());
     dir = "fixtures/mods/Home/Homestead/";
     make(dir + "pictures.pack", 1024);
     make(dir + "designs.tsv", 341785);

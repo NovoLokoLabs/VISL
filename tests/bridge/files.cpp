@@ -110,10 +110,16 @@ int main(int argc, char **argv) {
     assert(!ranged_asset("TDBBikeLife/Bikes/x/o@1+2.zft"));
     assert(!ranged_asset("TDBBikeLife/Bikes/x/other.bin"));
     assert(!ranged_asset("Other/pictures.pack"));
+    assert(!ranged_asset("TDBBikeLife/VISL/../b.pft"));
+    assert(!ranged_asset("TDBBikeLife/VISL/unrelated.zmt"));
+    assert(!ranged_asset("TDBBikeLife/VISL/sub/b.pft"));
+    assert(ranged_asset("TDBBikeLife/VISL/vehiclecontent.zmt"));
+    assert(ranged_asset("TDBBikeLife/VISL/vehiclehandling.zmt"));
     const u32 bytes = (5u << 20) + 93;
     disk = (u8 *)malloc(bytes);
     for (u32 i = 0; i < bytes; ++i) disk[i] = (u8)(i * 7 ^ (i >> 17));
     check("Homestead/pictures.pack", bytes);
+    check("TDBBikeLife/VISL/ducativ4_mid.pft", bytes);
     check("TDBBikeLife/Bikes/Fast/Bike.ZFT", bytes);
     asi_file other = asset;
     strcpy(other.name, "TDBBikeLife/Bikes/Fast/handling.bin");

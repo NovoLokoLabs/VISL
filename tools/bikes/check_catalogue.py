@@ -88,6 +88,21 @@ def stub_handling():
 
 
 class Check(unittest.TestCase):
+    def test_paint_bounds(self):
+        from prepare_stream import slices
+
+        head = b"CZTX" + struct.pack("<IIQII", 1, 1, 0x1234, 2, 8)
+        def row(off):
+            return struct.pack("<QIIII", 0, 0, 4, off, 0)
+
+        sample = head + row(0) + row(4) + bytes(8)
+        self.assertEqual(slices(sample)[1], ["0000000000001234", 1, len(sample)-4, 4])
+        for bad in (sample[:-1], sample + bytes(1), head + row(0) + row(3) + bytes(8),
+                    head + row(0) + row(5) + bytes(8)):
+            with self.assertRaises(ValueError):
+                slices(bad)
+
+
     def test_local_pair(self):
         names = ("vehiclecontent.zmt", "vehiclehandling.zmt")
         with tempfile.TemporaryDirectory() as td:

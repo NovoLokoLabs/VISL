@@ -194,17 +194,57 @@ return function(s, vise, api, paint, W)
         local h = vise.mm3_64(id)
         return if type(h) == "string" then string.lower((string.gsub(h, "^0[xX]", ""))) else nil
     end
-    local addons
+    local addons, candidates, held = nil, {}, {}
+    local allowed = { ducativ4=true, ltr450v=true, nrgbi=true, rmz250b=true, superleg=true, yz450sm=true, yzf450a=true }
+    local status = {}
+    local function registered(model)
+        for _, fn in { "IS_MODEL_IN_CDIMAGE", "IS_MODEL_VALID", "IS_MODEL_A_VEHICLE" } do
+            local ok, valid = try("STREAMING::" .. fn, "u64->b", model)
+            if not ok or type(valid) ~= "boolean" then return false, "unavailable" end
+            if not valid then return false, fn end
+        end
+        return true, "registered"
+    end
+    local function release(id)
+        local lease = held[id]
+        if not lease then return false, "not_requested" end
+        local ok = try("STREAMING::SET_MODEL_AS_NO_LONGER_NEEDED", "u64->", lease.model)
+        if ok then held[id] = nil end
+        return ok, if ok then "released" else "release_failed"
+    end
+    local function refresh(a)
+        local valid, stage = registered("0x" .. a.hash)
+        status[a.id] = stage
+        local index = table.find(addons, a)
+        if not valid then
+            if index then table.remove(addons, index) end
+            if held[a.id] then release(a.id) end
+        elseif not index and #addons < 256 then
+            table.insert(addons, a)
+        end
+        return valid
+    end
     local function all()
         if addons then
             return addons
         end
         addons = {}
-        local path, seen = "", {}
+        local path, seen, bike = "", {}, false
         for line in string.gmatch(vm.text("@addons.tsv") or "", "[^\n]+") do
             line = string.gsub(line, "\r$", "")
-            if string.byte(line) == 1 then
+            if string.byte(line) == 1 or string.byte(line) == 2 then
+                bike = string.byte(line) == 2
                 path = string.sub(line, 2)
+                continue
+            end
+            if bike then
+                local id, label = string.match(line, "^([a-z0-9_]+)\t([^\t]+)$")
+                if allowed[id] and #label <= 64 and not string.find(label, "%c") and not candidates[id] then
+                    local h = hex(id)
+                    if h and #h == 16 and string.match(h, "^%x+$") then
+                        candidates[id] = { id=id, model=id, hash=h, name=label, maker="", category="", path=path }
+                    end
+                end
                 continue
             end
             line = string.gsub(line, "^\239\187\191", "")
@@ -224,8 +264,55 @@ return function(s, vise, api, paint, W)
             seen[id] = true
             table.insert(addons, { id = id, name = name, model = id, hash = h, maker = "", category = "", path = path })
         end
+        local queue, cursor, nextCheck = {}, 0, 0
+        for id, a in candidates do
+            if seen[id] then candidates[id] = nil else table.insert(queue, a) end
+        end
+        if #queue > 0 then
+            W.each(function()
+                local now = api.clock()
+                for id, lease in held do
+                    if now >= lease.deadline then
+                        lease.deadline = now + 1000
+                        release(id)
+                    end
+                end
+                if now >= nextCheck then
+                    cursor = cursor % #queue + 1
+                    refresh(queue[cursor])
+                    nextCheck = now + 150
+                end
+            end)
+            vise.on_unload(function()
+                for id in held do release(id) end
+            end)
+        end
         return addons
     end
+    rawset(vise.vehicle_addons, "bike_status", function()
+        all()
+        local result = {}
+        for id in candidates do result[id] = status[id] or "unchecked" end
+        return result
+    end)
+    rawset(vise.vehicle_addons, "request_bike", function(id)
+        all()
+        local a = candidates[id]
+        if not a then return false, "unknown" end
+        if not refresh(a) then return false, "unregistered" end
+        local model = "0x" .. a.hash
+        if not held[id] then
+            if not try("STREAMING::REQUEST_MODEL", "u64,b->", model, false) then return false, "request_failed" end
+            held[id] = { model=model, deadline=api.clock() + 12000 }
+        end
+        local ok, done = try("STREAMING::HAS_MODEL_LOADED", "u64->b", model)
+        if not ok then
+            release(id)
+            return false, "query_failed"
+        end
+        return done == true, if done == true then "loaded" else "pending"
+    end)
+    rawset(vise.vehicle_addons, "release_bike", release)
     rawset(vise.vehicle_addons, "list", function()
         local t = {}
         for i, a in all() do

@@ -3352,7 +3352,8 @@ return function(s, vise, api, paint)
         {
             "lib/visl_cars",
             { "GET_VEHICLE_PART_COUNT", "GET_VEHICLE_PART_ID_AT", "GAME_MEMORY", "STORY_SAVE_WRITE_COUNT" },
-            { "audio.engine_bind", "audio.engine_unbind", "vehicle", "vehicle_addons.list", "vehicle_addons.has" },
+            { "audio.engine_bind", "audio.engine_unbind", "vehicle", "vehicle_addons.list", "vehicle_addons.has",
+                "vehicle_addons.bike_status", "vehicle_addons.request_bike", "vehicle_addons.release_bike" },
         },
         {
             "lib/visl_story",
