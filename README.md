@@ -13,6 +13,10 @@
 
 ---
 
+## NovoLokoLabs Core 1
+
+This fork builds on VISL 0.2.1 with an expanded Windows plugin bridge, controller capability detection and startup diagnostics. **Development build. Console testing is pending.** See [compatibility, tests and remaining work](docs/core.md). The upstream installation notes below refer to the original releases.
+
 Add mods to your game and turn them on and off in the built-in app. You can also make your own with Luau or C++, or port PC mods to the PS5.
 
 ## What you need
