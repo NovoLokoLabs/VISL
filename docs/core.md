@@ -63,3 +63,6 @@ Core 1 incorporates the upstream 0.2.1 source snapshot `d4774c19101e1a7b9721831d
 ## Optional vehicle and property services
 
 See [local preparation, opt-in APIs and remaining integration limits](../experiments/README.md#vehicle-streams-and-property-services). The loader includes the services. The data, diagnostic script and external plugins remain separate.
+
+The [Tandem reader and vehicle registration checks](../experiments/README.md#tandem-garage-and-registry-checks)
+are opt-in. Existing vehicle requests and automatic garage behavior are unchanged.

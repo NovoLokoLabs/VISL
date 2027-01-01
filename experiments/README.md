@@ -69,3 +69,31 @@ A private Luau consumer can load the generated file from its own `lib/property_d
 - Poll a requested operation while appropriate. Door and garage operations return true only after both measured and target ratios agree. A sent unlock waits for a later poll before movement. Repeated commands are suppressed for 2.5 seconds. No background action, ownership inference or save edits run.
 
 The optional [survey script](survey.luau) belongs in its own mod folder with the generated `lib/property_data.luau` and just the candidate file `TDBBikeLife/VISL/bikes.tsv`. It logs registry changes and surveys once when entering a garage radius. It never requests a model, changes a door or lamp, reads saved ownership, or assigns a button. Do not interpret a survey candidate as a verified shutter.
+
+### Tandem Garage and registry checks
+
+The [Tandem companion](homestead_garages.luau) goes in a separate mod directory with the generated
+`lib/property_data.luau`. Use the updated payload or include the matching garage_shutters
+library in that directory's lib folder. GTA opens and closes each bay through normal proximity.
+There is no button, unlock operation, or ownership change. This is an event source for property
+scripts, separate from the PC plugin.
+
+Listen for **homestead.shutter** with vise.events.on. The payload has garage, side, id and state.
+Left and right face the building from outside. States are opening, open, closing, closed, partial
+or unavailable. Direction is inferred from the target relative to the measurement. It does not
+prove that a shutter is moving. Losing a reading never implies closed. The reader enters at 18 m,
+leaves at 23 m and polls the two verified doors at most five times per second while nearby.
+It invalidates readings during pause, loading, phone use or a cutscene.
+
+The updated survey also needs bike_registry in the payload or local lib folder. It reads
+CD image membership, validity and vehicle type independently for each model. Compare each result
+with the stock donor. A question mark means no usable boolean. A hash mismatch skips the calls.
+One model is checked per 200 ms while active, with 30 seconds between passes. Only changes log.
+A failed stock control makes the corresponding custom result inconclusive.
+
+Run **python -B tools/bikes/registration.py TDBBikeLife.v1.5.zip BikeStreams --output plan.json**
+with CXX set to a host compiler. This checks the pinned package, donor and model keys, and the
+paths and digests of 21 fragments and 42 metadata files, plus the optional catalogue and handling pair.
+The output is an offline inventory. It neither mounts streams nor registers vehicles. Paint and
+handling inputs are processed separately during preparation. Even a complete plan needs an engine
+registration provider before the seven custom bikes can be used.
