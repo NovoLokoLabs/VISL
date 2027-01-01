@@ -92,6 +92,8 @@ ks = (
         "lib/visl_look.luau",
         "lib/visl_cars.luau",
         "lib/property_services.luau",
+        "lib/garage_shutters.luau",
+        "lib/bike_registry.luau",
         "lib/visl_shop.luau",
         "lib/visl_story.luau",
         "lib/visl_radio.luau",

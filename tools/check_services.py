@@ -50,6 +50,8 @@ def main():
         ("catalog", data),
         ("cars", lib_source("visl_cars")),
         ("properties", lib_source("property_services")),
+        ("watch", lib_source("garage_shutters")),
+        ("registry", lib_source("bike_registry")),
     ]:
         if lib == "properties":
             for native in re.findall(r'"([A-Z]+::[A-Z_]+)"', body):
@@ -59,7 +61,10 @@ def main():
     parts.insert(0, "local vise = {}")
     probe = (ROOT / "experiments/survey.luau").read_text(encoding="utf8")
     parts.append("local function startProbe(require)\n" + probe + "\nend")
+    companion = (ROOT / "experiments/homestead_garages.luau").read_text(encoding="utf8")
+    parts.append("local function startGarage(require)\n" + companion + "\nend")
     parts.append((TEST / "services.luau").read_text(encoding="utf8"))
+    parts.append((TEST / "shutters.luau").read_text(encoding="utf8"))
     with tempfile.TemporaryDirectory() as d:
         source = Path(d) / "services.luau"
         source.write_text("\n".join(parts), encoding="utf8")

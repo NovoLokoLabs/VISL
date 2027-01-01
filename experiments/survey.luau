@@ -3,6 +3,8 @@ local data = require("property_data")
 local api = require("property_services")(data, { screenClear = function() return true end })
 local elapsed, last, scanning, location = 0, nil, nil, nil
 local count = 0
+local probe = require("bike_registry")(vise.log)
+local ready = false
 local function position()
     local ok, ped = pcall(vise.native.call, "PLAYER::PLAYER_PED_ID", "->h")
     if not ok or not vise.native.handle_valid(ped) then return nil end
@@ -17,7 +19,8 @@ vise.on_tick(function(dt)
     elapsed += dt
     if elapsed >= 1 then
         elapsed = 0
-        local ready, why = api.screen()
+        local why
+        ready, why = api.screen()
         if not ready then
             if last ~= why then vise.log("Survey paused: " .. why) end
             last, location, scanning = why, nil, nil
@@ -39,6 +42,7 @@ vise.on_tick(function(dt)
             end
         end
     end
+    if ready then probe(dt) end
     if scanning then
         local found, reason = scanning()
         for _, door in found or {} do

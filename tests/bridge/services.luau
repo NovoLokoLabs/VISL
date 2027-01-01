@@ -192,8 +192,32 @@ vise.native.call = function(n, ...)
     if n == "ENTITY::GET_ENTITY_COORDS" then return table.unpack(gpos) end
     return native(n, ...)
 end
-startProbe(function(k) return if k == "property_data" then catalog else properties end)
+local samples, calls = {}, 0
+local constants = {nimbe="0xA4E829B7E368EF47",nrgbi="0x94AE92A528FE43A8"}
+vise.mm3_64 = function(k) return constants[k] end
+local priorCall = vise.native.call
+vise.native.call = function(n, sig, model, ...)
+    if n:sub(1,11) == "STREAMING::" then
+        calls += 1
+        assert(sig == "u64->b")
+        if model == constants.nimbe then return true end
+        if n == "STREAMING::IS_MODEL_IN_CDIMAGE" then return false end
+        if n == "STREAMING::IS_MODEL_VALID" then return true end
+        error("unavailable")
+    end
+    return priorCall(n, sig, model, ...)
+end
+startProbe(function(k)
+    if k == "bike_registry" then
+        return function() return registry(function(msg) table.insert(samples,msg) end) end
+    end
+    return if k == "property_data" then catalog else properties
+end)
 local before = writes
-for _ = 1, 100 do frame(1/30) end
+for _ = 1, 1200 do frame(1/30) end
+assert(calls == 12 and #samples == 11)
+assert(samples[1]:find("111") and samples[2]:find("hash_mismatch"))
+assert(samples[7]:find("01? donor=nimbe/111",1,true))
+print("PASS independent registry checks, missing calls, donor comparisons, hash mismatch and repeat suppression")
 assert(before == writes and #logs == 3 and string.find(logs[2],id) and string.find(logs[3],"done"))
 print("PASS read-only survey, one snapshot on entering range and no repeating messages")
