@@ -870,6 +870,7 @@ core_report() { // the core's own counters: is it called, does it see a running 
 #include "hooks.hpp"
 #include "plugs.hpp"
 #include "asi.hpp"
+#include "../win/asset_files.h"
 #include "big.hpp"
 static uint64_t g_plug_at; // the memory of the plugins, 0 = none
 static uint32_t g_tex_step;
@@ -1317,14 +1318,14 @@ static std::string own_dir(const plugs::Plug &p) {
 }
 static void own_walk(const std::string &dir, const std::string &name, bool all, std::map<std::string, std::string> &o,
                      int depth = 0,
-                     std::map<uint64_t, uint32_t> *lib = nullptr) { // lib: names of what stays on the disk (a big mod)
+                     std::map<uint64_t, uint32_t> *lib = nullptr, bool stream = false) { // lib: names of what stays on the disk (a big mod)
     static const char *const K[] = {".tsv", ".ini",  ".cfg", ".conf", ".txt", ".json", ".toml",
                                     ".xml", ".yaml", ".yml", ".csv",  ".dat", ".lang"};
     for (auto &f : ls(dir)) {
         const std::string p = dir + "/" + f;
         if (is_dir(p)) {
             if (lib) (*lib)[asi_hash((name + f).c_str())] = ~0u;
-            if (depth < 3) own_walk(p, name + f + "/", all, o, depth + 1, lib);
+            if (depth < 3) own_walk(p, name + f + "/", all, o, depth + 1, lib, stream);
             continue;
         }
         bool yes = all;
@@ -1332,7 +1333,9 @@ static void own_walk(const std::string &dir, const std::string &name, bool all, 
         for (auto &c : l) c = (char)tolower((unsigned char)c);
         for (const char *k : K) yes |= ends(l, k);
         std::string t;
-        if (yes && o.size() < 128 && read_file(p, t, ASI_FILE_MAX) && t.size() <= ASI_FILE_MAX) o[name + f] = t;
+        if (yes && o.size() < 128 && !(stream && ranged_asset((name + f).c_str())) &&
+            read_file(p, t, ASI_FILE_MAX) && t.size() <= ASI_FILE_MAX)
+            o[name + f] = t;
         if (lib) {
             struct stat s;
             if (!stat(p.c_str(), &s) && s.st_size < 0x7fffffff)
@@ -1342,18 +1345,21 @@ static void own_walk(const std::string &dir, const std::string &name, bool all, 
 }
 static void
 own_heads(plugs::Plug &p, const std::string &dir, const std::string &name, int &out,
-          int depth = 0) { // pictures and sounds of a ViceHook mod: that they are there, and the start of each
+          const std::map<std::string, bool> &resident, int depth = 0) {
     for (auto &f : ls(dir)) {
         const std::string q = dir + "/" + f;
         if (is_dir(q)) {
-            if (depth < 4) own_heads(p, q, name + f + "/", out, depth + 1);
+            if (depth < 4) own_heads(p, q, name + f + "/", out, resident, depth + 1);
             continue;
         }
         const std::string l = asi::lower(f);
-        if (!ends(l, ".png") && !ends(l, ".bmp") && !ends(l, ".wav") && !ends(l, ".jpg") && !ends(l, ".gif")) continue;
+        const bool media = ends(l, ".png") || ends(l, ".bmp") || ends(l, ".wav") || ends(l, ".jpg") || ends(l, ".gif");
+        if ((!media || !p.game.empty()) && !ranged_asset((name + f).c_str())) continue;
+        if (resident.count(asi::lower(name + f))) continue;
         struct stat s;
         char b[64];
-        FILE *o = stat(q.c_str(), &s) ? nullptr : fopen(q.c_str(), "rb");
+        if (stat(q.c_str(), &s) || s.st_size <= 0 || s.st_size > 0x7fffffff) continue;
+        FILE *o = fopen(q.c_str(), "rb");
         if (!o) continue;
         const size_t n = fread(b, 1, sizeof b, o);
         fclose(o);
@@ -1361,14 +1367,21 @@ own_heads(plugs::Plug &p, const std::string &dir, const std::string &name, int &
     }
 }
 static void own_files(plugs::Plug &p) {
-    std::map<std::string, std::string> o;
-    if (p.name.find('/') != std::string::npos)
-        own_walk(g_dir + "/mods/" + own_dir(p), "", false, o, 0, p.game.empty() ? nullptr : &p.lib);
-    own_walk(g_dir + "/saves/files/" + own_dir(p), "", true, o);
+    const bool folder = p.name.find('/') != std::string::npos;
+    const bool stream = folder && (!p.game.empty() || asi::says_vh(p.file) || asi::says_sh(p.file));
+    std::map<std::string, std::string> saved, defaults;
+    std::map<std::string, bool> resident;
+    own_walk(g_dir + "/saves/files/" + own_dir(p), "", true, saved);
+    const std::string dir = g_dir + "/mods/" + own_dir(p);
+    if (folder) own_walk(dir, "", false, defaults, 0, p.game.empty() ? nullptr : &p.lib, stream);
     int out = 0;
-    if (p.game.empty() && (asi::says_vh(p.file) || asi::says_sh(p.file)) && p.name.find('/') != std::string::npos)
-        own_heads(p, g_dir + "/mods/" + own_dir(p), "", out);
-    for (auto &f : o) out += !asi::own_add(p, f.first, f.second);
+    // Save overrides win even on a case-insensitive Windows lookup. Add these
+    // before media headers because own_add has a smaller limit than own_head.
+    for (const auto *files : {&saved, &defaults})
+        for (const auto &f : *files)
+            if (resident.emplace(asi::lower(f.first), true).second)
+                out += !asi::own_add(p, f.first, f.second);
+    if (stream) own_heads(p, dir, "", out, resident);
     if (out) logf("%s: %d of its files are too big or too many, it does not see them", p.name.c_str(), out);
 }
 static void own_save() { // what Windows mods wrote since

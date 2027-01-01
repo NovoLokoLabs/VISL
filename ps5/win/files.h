@@ -1,6 +1,7 @@
 // The mod's own files, included by win.cpp. The payload puts what lies next to the .asi (settings, texts) behind its
 // image; the mod reads and writes it here in memory and the payload stores what was changed in /data/visl/saves/files
 // (asi_file and fseq in asi.h). Only the mod's own folder exists: no other path can be opened.
+#include "asset_files.h"
 static bool snap_close(H h);
 struct fhand {
     u32 magic;
@@ -163,7 +164,7 @@ static void seen_gone(void *d) {
         if (s.d == d) seen_off(s);
 }
 static fetch_t *bring1(const char *name);
-static fetch_t *bring(const char *name) {
+static fetch_t *bring(const char *name, size_t expected = 0) {
     seen_t *s = 0;
     const size_t l = len(name);
     if (l >= sizeof seens[0].name) return bring1(name);
@@ -197,7 +198,8 @@ static fetch_t *bring(const char *name) {
     const u32 mine = s->used = ++seen_t0;
     fetch_t *q = bring1(name);
     if (s->d != now || s->used != mine) return q;
-    if (!q || !q->b || !q->n || q->n > SEEN_ONE || !(s->b = (u8 *)malloc(q->n))) {
+    if (!q || !q->b || !q->n || (expected && q->n != expected) ||
+        q->n > SEEN_ONE || !(s->b = (u8 *)malloc(q->n))) {
         *s = {};
         return q;
     }
@@ -289,13 +291,13 @@ static asi_file *file_new(const char *n, bool dir) {
     return f;
 }
 static bool resize(asi_file *f, u64 n) { // inside a change
-    if (n > ASI_FILE_MAX) return false;
+    if (f->full || n > ASI_FILE_MAX) return false;
     if (n > f->cap) {
         u64 c = n + n / 2 + 256;
         if (c > ASI_FILE_MAX) c = ASI_FILE_MAX;
         u8 *q = (u8 *)malloc(c);
         if (!q) return false;
-        memcpy(q, (void *)f->data, f->n);
+        if (f->n) memcpy(q, (void *)f->data, n < f->n ? n : f->n);
         if (f->cap) free((void *)f->data);
         f->data = (u64)q;
         f->cap = (u32)c;
@@ -305,18 +307,79 @@ static bool resize(asi_file *f, u64 n) { // inside a change
     f->rev++;
     return true;
 }
-static size_t f_read(fhand *h, void *o, size_t n) {
+// f->n is always the number of resident bytes. A deferred asset keeps its
+// prefix for format checks, even when the rest of the file is many MiB.
+static u32 file_length(const asi_file *f) {
+    return f->full && f->gone != 2 ? f->full : f->n;
+}
+static size_t read_asset(const asi_file *f, u64 pos, u8 *dst, size_t count) {
+    constexpr u32 page = 256u << 10;
+    size_t done = 0;
+    while (done < count) {
+        const u32 start = (u32)pos & ~(page - 1);
+        const u32 bytes = f->full - start < page ? f->full - start : page;
+        text key;
+        (key << f->name << "@").hex(start);
+        (key << "+").hex(bytes);
+        const u32 skip = (u32)pos - start;
+        const size_t n = count - done < bytes - skip ? count - done : bytes - skip;
+        // A parser using fgetc must not allocate and copy an entire page per byte.
+        // A cache hit never yields or retains a pointer beyond this copy.
+        bool hit = false;
+        for (auto &s : seens)
+            if (s.d == now && s.state == 2 && s.n == bytes && same(s.name, key.b)) {
+                memcpy(dst + done, s.b + skip, n);
+                s.used = ++seen_t0;
+                hit = true;
+                break;
+            }
+        if (!hit) {
+            fetch_t *q = bring(key.b, bytes);
+            if (!q) break;
+            const bool ok = q->b && q->n == bytes;
+            if (ok) memcpy(dst + done, q->b + skip, n);
+            free(q->b);
+            free(q);
+            if (!ok) break;
+        }
+        pos += n;
+        done += n;
+    }
+    return done;
+}
+static size_t f_read(fhand *h, void *o, size_t n, bool *failed = nullptr) {
+    if (failed) *failed = false;
     size_t k = 0;
     if (h->back >= 0 && n) {
         *(u8 *)o = (u8)h->back;
         h->back = -1;
         k = 1;
     }
-    const u64 left = h->pos < h->f->n ? h->f->n - h->pos : 0, m = n - k < left ? n - k : left;
-    memcpy((u8 *)o + k, (u8 *)h->f->data + h->pos, m);
-    h->pos += m;
-    if (k + m < n) h->eof = 1;
-    return k + m;
+    const auto *f = h->f;
+    const u64 size = file_length(f);
+    const u64 left = h->pos < size ? size - h->pos : 0;
+    size_t m = n - k < left ? n - k : left;
+    if (m && h->pos < f->n) {
+        const size_t resident = f->n - h->pos;
+        const size_t take = m < resident ? m : resident;
+        memcpy((u8 *)o + k, (u8 *)f->data + h->pos, take);
+        h->pos += take;
+        k += take;
+        m -= take;
+    }
+    if (m) {
+        const size_t got = read_asset(f, h->pos, (u8 *)o + k, m);
+        h->pos += got;
+        k += got;
+        if (got < m) {
+            last_error = 30; // ERROR_READ_FAULT, distinct from EOF
+            h->err = 1;
+            if (failed) *failed = true;
+            return k;
+        }
+    }
+    if (k < n) h->eof = 1;
+    return k;
 }
 static size_t f_write(fhand *h, const void *p, size_t n) {
     if (!(h->acc & 2)) {
@@ -326,6 +389,11 @@ static size_t f_write(fhand *h, const void *p, size_t n) {
     }
     if (!n) return 0;
     if (h->app) h->pos = h->f->n;
+    if (h->pos > ASI_FILE_MAX || n > ASI_FILE_MAX - h->pos) {
+        h->err = 1;
+        last_error = 112;
+        return 0;
+    }
     const u64 need = h->pos + n > h->f->n ? h->pos + n : h->f->n;
     change c; // what the payload brought stays as it is: the first change makes a copy
     if (!resize(h->f, need)) {
@@ -354,7 +422,7 @@ f_open(const char *path, u32 acc, u32 how,
         return 0;
     }
     if (f && f->full) {
-        if (acc & 2 || how == 2 || how == 5 || how == 1 || !(f = fetch(f))) {
+        if (acc & 2 || how == 2 || how == 5 || how == 1 || (!ranged_asset(f->name) && !(f = fetch(f)))) {
             last_error = f ? 5 : 2;
             return 0;
         }
@@ -400,12 +468,13 @@ static bool f_close(H p) {
     return true;
 }
 static bool f_seek(fhand *h, i64 by, u32 from) {
-    const i64 b = from == 0 ? 0 : from == 1 ? (i64)h->pos - (h->back >= 0) : (i64)h->f->n;
-    if (from > 2 || b + by < 0) {
+    const i64 b = from == 0 ? 0 : from == 1 ? (i64)h->pos - (h->back >= 0) : (i64)file_length(h->f);
+    i64 next;
+    if (from > 2 || __builtin_add_overflow(b, by, &next) || next < 0) {
         last_error = 131;
         return false;
     }
-    h->pos = b + by;
+    h->pos = next;
     h->back = -1;
     h->eof = 0;
     return true;
@@ -459,8 +528,13 @@ W(i32, ReadFile, (H p, void *o, u32 n, u32 *got, u64 *ov)) {
     if (ov) {
         h->pos = ov[2];
     }
-    const u32 k = (u32)f_read(h, o, n);
+    bool failed;
+    const u32 k = (u32)f_read(h, o, n, &failed);
     if (got) *got = k;
+    if (failed) {
+        if (ov) ov[0] = 0xC0000185u, ov[1] = k;
+        return 0;
+    }
     if (ov) {
         ov[0] = 0;
         ov[1] = k;
@@ -500,7 +574,7 @@ W(i32, GetFileSizeEx, (H p, i64 *o)) {
         last_error = 6;
         return 0;
     }
-    *o = h->f->n;
+    *o = file_length(h->f);
     return 1;
 }
 W(u32, GetFileSize, (H p, u32 *hi)) {
@@ -511,7 +585,7 @@ W(u32, GetFileSize, (H p, u32 *hi)) {
     }
     if (hi) *hi = 0;
     last_error = 0;
-    return h->f->n;
+    return file_length(h->f);
 }
 W(i32, SetFilePointerEx, (H p, i64 by, i64 *o, u32 from)) {
     fhand *h = fh(p);
@@ -610,7 +684,7 @@ W(i32, GetFileInformationByHandle, (H p, u32 *o)) {
     o[0] = 0x80;
     for (int i = 0; i < 3; i++) memcpy(o + 1 + 2 * i, &WHEN, 8);
     o[7] = 0x5649534C;
-    o[9] = h->f->n;
+    o[9] = file_length(h->f);
     o[10] = 1;
     o[12] = (u32)((u64)h->f >> 4);
     return 1;
@@ -629,7 +703,7 @@ W(i32, GetFileInformationByHandleEx, (H p, u32 k, void *o, u32 n)) {
     }
     if (k == 1 && n >= 24) {
         u64 *q = (u64 *)o;
-        q[0] = q[1] = h->f->n;
+        q[0] = q[1] = file_length(h->f);
         q[2] = 1;
         return 1;
     }
@@ -645,6 +719,10 @@ W(i32, SetFileInformationByHandle, (H p, u32 k, const void *v, u32 n)) {
     fhand *h = fh(p);
     if (!h) {
         last_error = 6;
+        return 0;
+    }
+    if (h->f->full) {
+        last_error = 5;
         return 0;
     }
     if (k == 6 && n >= 8) {
@@ -672,7 +750,7 @@ W(i32, DeleteFileA, (const char *p)) {
     asi_file *f = 0;
     const u32 a = attr(p, &f);
     if (a == ~0u) return 0;
-    if (a == 0x10) {
+    if (a == 0x10 || f->full) {
         last_error = 5;
         return 0;
     }
@@ -733,6 +811,10 @@ static i32 copy_to(const char *a, const char *b, bool over, bool move) {
     }
     asi_file *g = look(n);
     if (g == f) return 1;
+    if (f->full || (g && g->full)) {
+        last_error = 5; // a deferred header alone is never a valid copy
+        return 0;
+    }
     if (g && !over) {
         last_error = 183;
         return 0;
@@ -743,7 +825,6 @@ static i32 copy_to(const char *a, const char *b, bool over, bool move) {
     }
     {
         change c;
-        g->n = 0;
         if (!resize(g, f->n)) {
             last_error = 112;
             return 0;
@@ -1407,9 +1488,10 @@ W(u32, NtReadFile, (H p, H, void *, void *, u64 *io, void *o, u32 n, const i64 *
     fhand *h = fh(p);
     if (!h) return 0xC0000008u;
     if (at && *at >= 0) h->pos = *at;
-    const size_t k = f_read(h, o, n);
+    bool failed;
+    const size_t k = f_read(h, o, n, &failed);
     io[1] = k;
-    io[0] = k || !n ? 0 : 0xC0000011u;
+    io[0] = failed ? 0xC0000185u : k || !n ? 0 : 0xC0000011u;
     return (u32)io[0];
 }
 W(u32, NtWriteFile, (H p, H, void *, void *, u64 *io, const void *b, u32 n, const i64 *at, u32 *)) {

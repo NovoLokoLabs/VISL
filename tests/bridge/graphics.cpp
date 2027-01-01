@@ -109,8 +109,25 @@ int main(int argc, char **argv) {
     connected = false;
     assert(!w_getPadState(&buttons) && w_XInputGetCapabilities(0, 0, caps) == 1167);
     connected = true;
-    assert(module("XInput1_3.dll") == KERNEL && module("xinput9_1_0.dll") == KERNEL);
+    assert(module("XInput1_3.dll") == XPAD && module("xinput9_1_0.dll") == KERNEL);
+    const H xinput = module("XInput1_4.dll");
+    assert(xinput == XPAD && library_handle("XINPUT1_4") == xinput);
+    const char *ordinal = (const char *)100;
+    auto poll = (decltype(&w_XInputGetState))w_GetProcAddress(xinput, ordinal);
+    assert(poll && poll == w_XInputGetState);
+    assert(w_GetProcAddress(xinput, "XInputGetStateEx") == (void *)poll);
+    assert(w_GetProcAddress(xinput, "XInputGetState") == (void *)poll);
+    assert(!w_GetProcAddress(KERNEL, ordinal) && !w_GetProcAddress(module("xinput9_1_0"), ordinal));
+    assert(!w_GetProcAddress(xinput, (const char *)101) && last_error == 127);
+    u32 packet[4] = {};
+    assert(poll(1, packet) == 1167 && poll(0, nullptr) == 87);
+    connected = false;
+    assert(poll(0, packet) == 1167);
+    connected = true;
+    pad = 0x10 | 0x2000;
+    assert(!poll(0, packet) && packet[1] == 0x2001);
     pad = 0x100000 | 0x4000;
+    assert(!poll(0, packet) && packet[1] == 0x1020);
     assert(w_getPadState(&buttons) && buttons.b == 0x1020);
     pad = 0x800 | 0x8000;
     assert(w_getPadState(&buttons) && buttons.b == 0x4200);
@@ -172,6 +189,12 @@ int main(int argc, char **argv) {
         }
         auto m = (gimg *)out;
         assert(m->w > 0 && m->h > 0);
+        if (i == 3) { // progressive_blocks in tools/check_bridge.py
+            assert(m->w == 16 && m->h == 8 && m->stride == 48);
+            for (int y = 0; y < 8; ++y)
+                for (int x = 0; x < 48; ++x)
+                    assert(m->px[48 * y + x] == (x < 24 ? 136 : 144));
+        }
         img_del(m);
         assert(tr_add(s) == 2 && tr_release(s) == 1 && !tr_release(s));
     }

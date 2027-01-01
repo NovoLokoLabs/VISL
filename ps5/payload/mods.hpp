@@ -109,6 +109,13 @@ inline bool vh_dll(const std::string &p) {
     const uint64_t key = ((uint64_t)s.st_mtime * 16777619u ^ (uint64_t)s.st_size) * 2 + game;
     auto i = had.find(p);
     if (i != had.end() && i->second.first == key) return i->second.second;
+    // Don't read a large library on each scan just to reject it at the normal plugin limit.
+    if (!game && s.st_size > (32 << 20) && ends(p, "/homestead.dll")) {
+        logf("%s: skipped DLL (%llu bytes). Ordinary plugins have a 32 MiB limit and no .game profile was found",
+             p.c_str(), (unsigned long long)s.st_size);
+        had[p] = {key, false};
+        return false;
+    }
     bool yes = false;
     std::string f;
     if (read_file(p, f, DLL_MAX)) {

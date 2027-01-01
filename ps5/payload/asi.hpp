@@ -137,7 +137,8 @@ inline bool own_name(const std::string &n) {
            n.find("//") == std::string::npos;
 }
 inline bool own_add(plugs::Plug &p, const std::string &n, const std::string &d) {
-    if (!own_name(n) || d.size() > ASI_FILE_MAX || p.n_own >= ASI_FILES / 2 || p.own.size() + d.size() > (1u << 20))
+    if (!own_name(n) || d.size() > ASI_FILE_MAX || p.n_own >= ASI_FILES / 2 ||
+        p.own.size() + 8 + n.size() + d.size() > (1u << 20))
         return false;
     const uint32_t k[2] = {(uint32_t)n.size(), (uint32_t)d.size()};
     p.own.append((const char *)k, 8);
@@ -147,7 +148,9 @@ inline bool own_add(plugs::Plug &p, const std::string &n, const std::string &d) 
     return true;
 }
 inline bool own_head(plugs::Plug &p, const std::string &n, const std::string &d, uint32_t size) {
-    if (!own_name(n) || !size || p.n_own >= ASI_FILES - 16 || d.size() > 64 || p.own.size() > (1u << 20)) return false;
+    if (!own_name(n) || !size || p.n_own >= ASI_FILES - 16 || d.size() > 64 ||
+        p.own.size() + 12 + n.size() + d.size() > (1u << 20))
+        return false;
     const uint32_t k[3] = {(uint32_t)n.size(), ((uint32_t)d.size() + 4) | 0x80000000u, size};
     p.own.append((const char *)k, 8);
     p.own += n;
@@ -155,7 +158,7 @@ inline bool own_head(plugs::Plug &p, const std::string &n, const std::string &d,
     p.own += d;
     p.n_own++;
     return true;
-} // only the start of a picture or sound
+} // prefix only, with the logical size stored separately
 // what the mod changed since: get(address, target, size) reads the game's memory. false = it was changing just now, or
 // nothing new
 struct Kept {
@@ -169,7 +172,8 @@ template <class G> inline bool changed(plugs::Plug &p, G get, std::vector<Kept> 
     std::vector<Kept> v;
     for (uint32_t i = 0; a; i++) {
         asi_file f;
-        if (i > ASI_FILES || !get(a, &f, sizeof f)) return false;
+        // file_new counts writable entries separately from the original read-only headers.
+        if (i >= ASI_FILES + p.n_own || !get(a, &f, sizeof f)) return false;
         f.name[159] = 0;
         a = (uint64_t)f.next;
         if (!f.rev || !own_name(f.name) || f.n > ASI_FILE_MAX) continue;
