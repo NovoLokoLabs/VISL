@@ -789,9 +789,8 @@ function F.vehicleWheels(v, cap)
         return 0
     end
     for i = 1, math.min(n, 32) do
-        local r = N("ANIMSCRIPT::_ANIMSCRIPT_GET_VEHICLE_WHEEL_RADIUS", "h,i32->f32", v, i - 1)
-        t[i] = pack("<ffffI4", if fin(r) and r > 0 then r else 0, 0, 0, 0, 0)
-    end
+        t[i] = pack("<ffffI4", 0, 0, 0, 0, 0)
+    end -- how big a wheel is stays unknown: the game's command for it is one of its animation scripts' own and takes addresses, not a handle (0x460B5E0)
     return rows(t, cap)
 end
 
@@ -3272,7 +3271,10 @@ local function ammo(p)
             end
         end
         if e.id then
-            e.n = N("WEAPON::GET_AMMO_IN_CLIP_BY_INVENTORY_UID", "h,buf->i32", p, e.id) or 0
+            local got = buffer.create(16)
+            if N("WEAPON::GET_AMMO_IN_CLIP_BY_INVENTORY_UID", "h,buf,buf->b", p, got, e.id) then
+                e.n = buffer.readi32(got, 0)
+            end
         end
         e.kind = N("WEAPON::GET_PED_AMMO_TYPE_FROM_WEAPON", "h,u32->u32", p, w) or 0
         if e.kind ~= 0 then

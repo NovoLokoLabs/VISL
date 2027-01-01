@@ -2428,7 +2428,7 @@ static void find_pngs(const std::string &dir, const std::string &name, const std
                 else
                     logf("cannot read %s", p.c_str());
             }
-        } else if (depth < 3 && is_dir(p))
+        } else if (depth < 3 && !(!depth && f == "scripts") && is_dir(p))
             find_pngs(p, name + f + "/", text, depth + 1);
     }
 }
@@ -3062,8 +3062,8 @@ static bool find_places() {
 }
 #include "ending.hpp"
 #define DUMPS "/user/devlog/system/sce_coredumps.0"
-static time_t g_began;
-static int g_end;
+static time_t g_began, g_moved, g_dump_at;
+static int g_end; // g_moved: when the scripts were last seen going on
 static std::string g_dump, g_told, g_at_work;
 static void game_session(pid_t pid) {
     g_pid = pid;
@@ -3169,7 +3169,7 @@ static void game_session(pid_t pid) {
     copies_step(true);
     load_mods(mods);
     const int64_t in_at = now_ms();
-    bool fresh = !g_book.known;
+    bool good = false, fresh = !g_book.known;
     // crash warning: a mod that stays "running" while the script ticks stand still, and then the game is gone
     char mod[48] = "", last_mod[48] = "";
     uint32_t nat = 0, tk = 0, last_tk = 0, seen_tk = ~0u;
@@ -3194,8 +3194,10 @@ static void game_session(pid_t pid) {
             if (!alive(pid)) break;
             pump_log();
             if (tk == seen_tk && g_end != ending::CRASH) {
-                if (ending::dump(DUMPS, g_began - 2, g_dump, g_told) == ending::CRASH) g_end = ending::CRASH;
-            }
+                if (ending::dump(DUMPS, g_began - 2, g_dump, g_told, &g_dump_at) == ending::CRASH)
+                    g_end = ending::CRASH;
+            } else if (tk != seen_tk && tk)
+                g_moved = time(0);
             seen_tk = tk;
         }
         snd.step(io, now);
@@ -3216,6 +3218,19 @@ static void game_session(pid_t pid) {
             if (!d.empty())
                 logf("%s: %zu KB in %lld ms%s", q.second.c_str(), d.size() >> 10, (long long)(now_ms() - t0),
                      ok ? "" : ", not taken");
+        }
+        if (!good && now - in_at > 60000 && g_moved && time(0) - g_moved < 5) {
+            good = true;
+            std::string old;
+            {
+                std::lock_guard<std::mutex> l(g_mu);
+                old = g_crash;
+            }
+            if (!old.empty()) {
+                set_crash("");
+                remove((g_dir + "/crash.txt").c_str());
+                logf("this start works: the message about the crash before is taken away");
+            }
         }
         if (fresh && now - in_at > 60000) {
             fresh = false;
@@ -3365,13 +3380,16 @@ static void game_over(pid_t was) {
     state("GTA VI is closed");
     std::string n;
     for (int i = 0; i < 40 && g_end != ending::CRASH; i++) {
-        const int r = ending::dump(DUMPS, g_began - 2, g_dump, g_told);
+        const int r = ending::dump(DUMPS, g_began - 2, g_dump, g_told, &g_dump_at);
         if (r != ending::NONE) g_end = r;
         const pid_t p = find_game();
         if (r == ending::BLIND || (p > 0 && p != was)) break;
         usleep(200000);
     }
-    const ending::words w = ending::tell(g_end, g_dump, g_at_work);
+    int on = 0;
+    for (auto &m : scan_mods()) on += m.on;
+    const ending::words w =
+        ending::tell(g_end, g_dump, g_at_work, g_moved && g_end == ending::CRASH ? (int)(g_dump_at - g_moved) : -1, on);
     logf("%s", w.log.c_str());
     if (g_end == ending::CRASH) g_told = g_dump;
     if (!w.page.empty()) set_crash(w.page);
@@ -3492,7 +3510,7 @@ int main() {
     syscall(SYS_thr_set_name, -1, "visl.elf");
     g_log = fopen((g_dir + "/payload.log").c_str(), "w");
     title_installed();
-    logf("VISL 0.2.0, firmware %08x, game %s %s", kernel_get_fw_version(), title(), game_version().c_str());
+    logf("VISL 0.2.1, firmware %08x, game %s %s", kernel_get_fw_version(), title(), game_version().c_str());
     own_fixes(); // before anything reads them
     community::game_open = [] { return find_game() > 0; };
     community::say = [](const char *t) { logf("%s", t); };
@@ -3525,6 +3543,7 @@ int main() {
         if (p > 0) {
             g_cp.on = true;
             g_began = time(0);
+            g_moved = g_dump_at = 0;
             g_end = ending::NONE;
             g_dump.clear();
             g_at_work.clear();

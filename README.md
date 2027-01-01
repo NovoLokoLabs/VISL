@@ -139,7 +139,7 @@ The commands start with `vise.` and are built into VISL. You do not need VISE or
 
 ## Status
 
-Current version: **0.2.0**.
+Current version: **0.2.1**.
 
 | Part | Progress | Notes |
 | :--- | :--- | :--- |
