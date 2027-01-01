@@ -23,6 +23,17 @@ static inline bool ranged_asset(const char *name) {
     };
     if (equals(path, "homestead/pictures.pack") || equals(path, "homestead/designs.tsv") ||
         equals(path, "homestead/furnishings.tsv")) return true;
+    // Optional local BikeLife cache. Keep converted fragments distinct
+    // from the PC originals and never pass them to the drawable loader.
+    static const char cache[] = "tdbbikelife/visl/";
+    if (leaf == sizeof(cache) - 1 && n > leaf + 4) {
+        bool match = true;
+        for (unsigned i = 0; i < leaf; ++i)
+            if (path[i] != cache[i]) match = false;
+        if (match)
+            return equals(path + n - 4, ".pft") || equals(path + leaf, "vehiclecontent.zmt") ||
+                   equals(path + leaf, "vehiclehandling.zmt");
+    }
     static const char root[] = "tdbbikelife/bikes/";
     if (leaf <= sizeof root || n <= leaf + 4) return false;
     for (unsigned i = 0; i < sizeof root - 1; ++i)

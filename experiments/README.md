@@ -36,3 +36,36 @@ The test verifies the archive digest and creates a temporary mod directory. It c
 The image metadata follows [VIModLoader's PC build description](https://github.com/flashierpeak/VIModLoader/blob/2aa644d991f6bea54df35df366b626f3955a3b3d/port/win32/pcimage.h) and the build stamped on the mod's table. The fixed screen dimensions describe the virtual client area. They do not expose the game's open-screen list.
 
 **Keep this profile offline.** Static linking uses inert host symbols. It cannot exercise DLL initialization or validate lookups of PC game internals. [VIModLoader PR 31](https://github.com/flashierpeak/VIModLoader/pull/31) describes separate dependencies for screen state, lights, door records, garages, placed equipment and rendering on an earlier version. [Issue 118](https://github.com/flashierpeak/VIModLoader/issues/118) concerns interactions in 0.6.0. The profile supplies no substitute for those services. A successful import check or menu is insufficient to claim that property interactions work.
+
+## Vehicle streams and property services
+
+Run from the repository root with Python 3.10+, a Luau CLI path and a C++17 compiler in CXX. The converter uses an external checkout of [VIModLoader's conversion library](https://github.com/flashierpeak/VIModLoader/tree/2aa644d991f6bea54df35df366b626f3955a3b3d/payload/convert). Only use reviewed source. The local conversion command builds and runs that C++ library. No upstream binary, model, table or property data is included here.
+
+```sh
+python -B tools/bikes/prepare_stream.py TDBBikeLife.v1.5.zip VIModLoader/payload/convert BikeStreams
+python -B tools/check_bridge.py --built --bike-cache BikeStreams --assets TDBBikeLife.v1.5.zip Homestead-0.6.0.zip
+python -B tools/property_data.py Homestead-0.6.0.zip property_data.luau
+python -B tools/check_services.py --luau PATH_TO_LUAU --archive Homestead-0.6.0.zip --cache BikeStreams --built
+```
+
+The first and third commands require new output paths. Optional `--base INPUT` on the first uses the matching PSIN pair described above. Run the service checks without `--built` to check the source libraries or with it to exercise the libraries in a freshly built `ps5/build/kit.c`. Omit both asset arguments for synthetic service tests. The game responses are simulated in both cases.
+
+### BikeLife
+
+The local output corresponds to `TDBBikeLife/VISL/` in a mod folder. The converter checks the vertex and index ranges and revalidates geometry after conversion. The 21 PFT files are read through VISL's paged file service. `registry.json` lists file hashes, resource names, paint byte ranges, donors and optional table outputs. It references data in the original archive too. It is a local audit file. The game does not consume that JSON.
+
+The payload reads `bikes.tsv` separately when a script uses `vise.vehicle_addons`. Seven supported identifiers are eligible. Vehicle Forge keeps priority for an existing ID. Within the calling script, a maximum of one candidate per 150 ms is checked against CD image membership, validity and vehicle type. `list()` and `has()` only gain a candidate after all three succeed. Polling removes it when recognition is lost. `bike_status()` returns a copy with each candidate's first failed check, unchecked, unavailable or registered. Registered means recognized by the game. It says nothing about installed paint, handling or rider fit.
+
+Only call `request_bike(id)` from a script tick. It returns a boolean and a status, including unregistered, pending or loaded. Poll pending requests until loaded. Call `release_bike(id)` when done. Requests expire after 12 seconds, on loss of recognition or on script unload. No automatic request or spawn occurs. This path cannot create an absent engine registration. Neither the stock handling nor the 32 MiB drawable path is changed.
+
+### Homestead
+
+A private Luau consumer can load the generated file from its own `lib/property_data.luau` and construct `require("property_services")(require("property_data"), context)`. The PC DLL does not call these functions. The hooks below are application callbacks supplied by the consumer, all returning true only when the condition holds. Missing callbacks block actions.
+
+- `screen()` checks pause, loading, cutscene, fade, phone and `context.screenClear()`. The caller still needs to check other modal UI. This does not read the Windows screen stack.
+- `lamp(home, handle, operation, value, g, b)` requires `owns(home)` and `placed(home, handle)`, a live object and one of 28 lamp model IDs. Options are power (boolean), intensity (0 to 1) and rgb (three bytes). Sent means a call succeeded. Visibility and internal lighting still need runtime verification.
+- `inspect(home, id)` reads live position, flags and ratios. `door(home, id, ratio)` checks the door list, coordinates if present, ownership and `clear(home, id, ratio)`. It refuses broken and permanently locked doors. Ratios range from -1 to 1. Use string IDs, with eight hex digits for homes and sixteen for doors.
+- `survey(home)` returns a read-only iterator over a snapshot. Call once per tick until done. Each call checks up to eight records and only reports candidates within 15 game units. Avoid other snapshot calls during a survey. `garage(home, id, open)` also requires an explicit `shutter(home, id)` confirmation from the consumer. No safehouse in this release has a matching property door list. A nearby door alone is insufficient. This only supports shutters exposed as ordinary world doors.
+- Poll a requested operation while appropriate. Door and garage operations return true only after both measured and target ratios agree. A sent unlock waits for a later poll before movement. Repeated commands are suppressed for 2.5 seconds. No background action, ownership inference or save edits run.
+
+The optional [survey script](survey.luau) belongs in its own mod folder with the generated `lib/property_data.luau` and just the candidate file `TDBBikeLife/VISL/bikes.tsv`. It logs registry changes and surveys once when entering a garage radius. It never requests a model, changes a door or lamp, reads saved ownership, or assigns a button. Do not interpret a survey candidate as a verified shutter.

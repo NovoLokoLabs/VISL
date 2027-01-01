@@ -121,6 +121,11 @@ def index_sources():
         section("../payload/asi.hpp", "inline std::string lower(", "inline bool open("),
         "}",
         section("../payload/main.cpp", "static std::string own_dir(", "static void own_save("),
+        '#define F_OK 0',
+        '#define access(p, mode) (!fs::exists(p))',
+        section("../payload/main.cpp", "static void find_addons(", "static void load_extras("),
+        '#undef access',
+        '#undef F_OK',
     ])
 
 
@@ -192,6 +197,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--built", action="store_true", help="also inspect all four compiled Windows bridges")
     parser.add_argument("--assets", type=Path, nargs="+", default=[], help="optional local BikeLife, Homestead or Kerosene ZIPs")
+    parser.add_argument("--bike-cache", type=Path, help="optional output of tools/bikes/prepare_stream.py")
     args = parser.parse_args()
     if args.built:
         check_build()
@@ -223,6 +229,27 @@ def main():
             print(f"PASS {name}", flush=True)
             if name == "files":
                 asset_checks(program, tmp, args.assets)
+                if args.bike_cache:
+                    from hashlib import sha256
+                    import json
+                    cache = args.bike_cache.resolve()
+                    index = json.loads((cache / "registry.json").read_text(encoding="ascii"))
+                    count = size = 0
+                    for stream in index["files"].values():
+                        prefix = "TDBBikeLife/VISL/"
+                        if not stream["path"].startswith(prefix):
+                            continue
+                        file = (cache / stream["path"][len(prefix):]).resolve()
+                        if file.parent != cache or not 64 <= file.stat().st_size <= 64 << 20:
+                            raise ValueError("invalid stream path or size")
+                        if file.stat().st_size != stream["size"] or sha256(file.read_bytes()).hexdigest() != stream["sha256"]:
+                            raise ValueError("stream bytes differ from index")
+                        subprocess.run([program, stream["path"], file], cwd=tmp, check=True, timeout=20)
+                        count += 1
+                        size += stream["size"]
+                    if count != 21 + len(index["tables"]):
+                        raise ValueError("incomplete BikeLife stream index")
+                    print(f"PASS BikeLife cache through VISL paged reads, {count} files and {size} bytes")
 
 
 if __name__ == "__main__":

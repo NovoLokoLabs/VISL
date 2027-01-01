@@ -59,3 +59,7 @@ Optional local release checks use the same compiled host harness. Supply the ori
 4. Test changes in story mode before claiming support. Keep saved profiles, private paths, external plugins, SDK objects and game data out of commits.
 
 Core 1 incorporates the upstream 0.2.1 source snapshot `d4774c19101e1a7b9721831d45737b1ed38ffcbe`. [VIModLoader's input support](https://github.com/flashierpeak/VIModLoader/blob/2aa644d991f6bea54df35df366b626f3955a3b3d/port/pe/win_input.cpp) informed the controller compatibility review. VISL implements the [XInput capability query](https://learn.microsoft.com/en-us/windows/win32/api/xinput/nf-xinput-xinputgetcapabilities) with its own pad data.
+
+## Optional vehicle and property services
+
+See [local preparation, opt-in APIs and remaining integration limits](../experiments/README.md#vehicle-streams-and-property-services). The loader includes the services. The data, diagnostic script and external plugins remain separate.
