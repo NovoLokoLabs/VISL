@@ -120,7 +120,7 @@ with ThreadPoolExecutor(8) as p:
 objs += [OUT + "/%s.o" % n for n in ("core", "mini", "imp", "prelude_bc", "data")]
 IMP = int(open("build/imp_off.txt").read())
 run(
-    "ld.lld.exe",
+    "ld.lld.exe" if os.name == "nt" else "ld.lld", "-m", "elf_x86_64",
     "-pie",
     "--no-dynamic-linker",
     "-Bsymbolic",

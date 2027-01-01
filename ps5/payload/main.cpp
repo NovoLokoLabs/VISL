@@ -3424,6 +3424,39 @@ static void *icon_thread(void *) {
     }
     return 0;
 }
+// NovoLokoLabs Core 1. A failed diagnostic write must not change normal error handling.
+#include <errno.h>
+#include <unistd.h>
+static void boot_marker(const char *line) {
+    const int saved = errno;
+    const int fd = open("/data/visl-startup-021.log", O_CREAT | O_APPEND | O_WRONLY, 0644);
+    if (fd >= 0) {
+        size_t left = 0;
+        while (line[left]) ++left;
+        while (left) {
+            ssize_t n = write(fd, line, left);
+            if (n < 0 && errno == EINTR) continue;
+            if (n <= 0) break;
+            line += n;
+            left -= (size_t)n;
+        }
+        close(fd);
+    }
+    errno = saved;
+}
+static void boot_error(const char *step, int code) {
+    const int saved = errno;
+    char buf[144];
+    snprintf(buf, sizeof(buf), "ERROR %s code=%d\n", step, code);
+    boot_marker(buf);
+    errno = saved;
+}
+__attribute__((constructor(101))) static void visl_startup_begin() {
+    boot_marker("=== VISL 0.2.1 NovoLokoLabs Core 1 | early constructor ===\n");
+}
+static void boot_directory(const char *path, mode_t mode) {
+    if (mkdir(path, mode) < 0 && errno != EEXIST) boot_error(path, errno);
+}
 static int g_visitors;
 static void *web_visitor(void *c) {
     web_one((int)(intptr_t)c);
@@ -3431,12 +3464,18 @@ static void *web_visitor(void *c) {
     return 0;
 }
 static void *web_thread(void *) { // rest mode kills listening sockets: open again when accept keeps failing
+    boot_marker("web thread entered\n");
+    bool started = false, reported = false;
     int s = -1, bad = 0;
     for (;;) {
         if (s < 0 && (s = web_open()) < 0) {
+            if (!reported) boot_marker("ERROR web_open failed, retrying\n");
+            reported = true;
             sleep(2);
             continue;
         }
+        if (!started) boot_marker("web listener open\n");
+        started = true;
         int c = accept(s, 0, 0);
         if (c >= 0) {
             bad = 0;
@@ -3457,26 +3496,6 @@ static void *web_thread(void *) { // rest mode kills listening sockets: open aga
         }
     }
 }
-static void end_older() { // a newer VISL takes over from the one that is running
-    int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PROC, 0};
-    size_t sz = 0;
-    if (sysctl(mib, 4, NULL, &sz, NULL, 0)) return;
-    sz += 4096;
-    uint8_t *b = (uint8_t *)malloc(sz);
-    if (!b) return;
-    if (!sysctl(mib, 4, b, &sz, NULL, 0))
-        for (uint8_t *p = b; p < b + sz;) {
-            kinfo_proc *k = (kinfo_proc *)p;
-            if (k->ki_structsize <= 0) break;
-            p += k->ki_structsize;
-            if (k->ki_pid > 0 && k->ki_pid != getpid() &&
-                (!strcmp(k->ki_comm, "vi-loader.elf") || !strcmp(k->ki_comm, "visl.elf"))) {
-                kill(k->ki_pid, SIGKILL);
-                sleep(1);
-            }
-        }
-    free(b);
-}
 extern "C" int mbedtls_hardware_poll(void *, unsigned char *o, size_t n,
                                      size_t *got) { // chance for the secure connection
     FILE *f = fopen("/dev/urandom", "rb");
@@ -3486,31 +3505,40 @@ extern "C" int mbedtls_hardware_poll(void *, unsigned char *o, size_t n,
     return *got == n ? 0 : -1;
 }
 int main() {
+    boot_marker("main entered\n");
     signal(SIGPIPE, SIG_IGN);
-    end_older();
-    if (access(g_dir.c_str(), F_OK) && !access("/data/vi-loader", F_OK)) rename("/data/vi-loader", g_dir.c_str());
-    mkdir(g_dir.c_str(), 0777);
-    mkdir((g_dir + "/mods").c_str(), 0777);
-    mkdir((g_dir + "/lib").c_str(), 0777);
-    mkdir((g_dir + "/fixes").c_str(), 0777);
-    chmod((g_dir + "/fixes").c_str(), 0777);
-    mkdir((g_dir + "/saves").c_str(), 0777);
-    chmod(g_dir.c_str(), 0777);
-    chmod((g_dir + "/mods").c_str(), 0777);
-    chmod((g_dir + "/lib").c_str(), 0777);
+    boot_marker("checking instance lock\n");
     int lock = socket(AF_INET, SOCK_DGRAM, 0);
     sockaddr_in a{};
     a.sin_family = AF_INET;
     a.sin_port = htons(WEB_PORT + 1);
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     if (lock < 0 || bind(lock, (sockaddr *)&a, sizeof a)) {
-        notify("🚨 VISL is stuck, restart your PS5");
+        boot_error(lock < 0 ? "lock socket" : "lock bind", errno);
+        if (lock >= 0) close(lock);
+        notify("VISL NovoLokoLabs Core 1: cannot acquire instance lock. See startup log.");
         return 1;
     }
+    boot_marker("lock acquired, preparing folders\n");
+    if (access(g_dir.c_str(), F_OK) && !access("/data/vi-loader", F_OK)) rename("/data/vi-loader", g_dir.c_str());
+    boot_directory(g_dir.c_str(), 0777);
+    boot_directory((g_dir + "/mods").c_str(), 0777);
+    boot_directory((g_dir + "/lib").c_str(), 0777);
+    boot_directory((g_dir + "/fixes").c_str(), 0777);
+    chmod((g_dir + "/fixes").c_str(), 0777);
+    boot_directory((g_dir + "/saves").c_str(), 0777);
+    chmod(g_dir.c_str(), 0777);
+    chmod((g_dir + "/mods").c_str(), 0777);
+    chmod((g_dir + "/lib").c_str(), 0777);
+    boot_marker("folder setup returned\n");
     syscall(SYS_thr_set_name, -1, "visl.elf");
     g_log = fopen((g_dir + "/payload.log").c_str(), "w");
+    if (g_log) boot_marker("payload.log opened\n");
+    else boot_error("payload.log", errno);
     title_installed();
+    boot_marker("title check returned\n");
     logf("VISL 0.2.1, firmware %08x, game %s %s", kernel_get_fw_version(), title(), game_version().c_str());
+    boot_marker("loading configuration\n");
     own_fixes(); // before anything reads them
     community::game_open = [] { return find_game() > 0; };
     community::say = [](const char *t) { logf("%s", t); };
@@ -3522,19 +3550,29 @@ int main() {
         sets::load();
     }
     pthread_t t;
-    pthread_create(&t, 0, web_thread, 0);
+    boot_marker("configuration loaded, creating web thread\n");
+    int web_rc = pthread_create(&t, 0, web_thread, 0);
+    if (web_rc) {
+        boot_error("web thread", web_rc);
+        notify("VISL NovoLokoLabs Core 1: web thread failed.");
+        return 1;
+    }
+    boot_marker("scanning mods\n");
     {
         int n = 0;
         for (auto &m : scan_mods()) n += m.on;
+        boot_marker("mod scan returned, requesting notification\n");
         if (n)
-            notify("🌅 VISL ready, %d mod%s on", n, n == 1 ? "" : "s");
+            notify("VISL 0.2.1 NovoLokoLabs Core 1, %d mod%s on", n, n == 1 ? "" : "s");
         else
-            notify("🌅 VISL ready, no mods on");
+            notify("VISL 0.2.1 NovoLokoLabs Core 1, no mods on");
     }
+    boot_marker("notification call returned\n");
     if (!pthread_create(&t, 0, icon_thread, 0)) pthread_detach(t);
     if (!pthread_create(&t, 0, phone_thread, 0)) pthread_detach(t);
     if (find_game() <= 0) g_cp.closed_at = now_ms();
     if (!pthread_create(&t, 0, copies_thread, 0)) pthread_detach(t);
+    boot_marker("entering game wait loop\n");
     for (;;) {
         state("Waiting for GTA VI");
         phone_wish();
