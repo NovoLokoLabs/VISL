@@ -2,6 +2,10 @@
 
 This development branch builds on VISL 0.2.1. It keeps the upstream game runtime, phone app and ViceHook API in one loader. The source includes the compatibility work previously tested in separate builds. Console validation for this combined revision is pending.
 
+## Vehicle and property experiments
+
+[Offline checks, prerequisites and remaining gaps](../experiments/README.md) cover the BikeLife 1.5 catalogue compiler, rider pose adjustments and Homestead 0.6.0 profile. The experiments stay outside the installed mod and fixes directories.
+
 ## Asset and input update
 
 The virtual filesystem indexes the BikeLife bike directory, Homestead picture pack and two large property catalogues. Each entry keeps up to 64 bytes and a logical length. Reads beyond the prefix use the existing mod folder transport in 256 KiB pages with the shared 3 MiB cache. Media decoders still receive whole files. Missing pages report a read error. No writable handle can turn a partial asset into a save.
@@ -25,8 +29,8 @@ The JPEG decoder now accounts for valid bits left in the buffer when a progressi
 | Target | Evidence | Remaining work |
 | --- | --- | --- |
 | [Kerosene 0.15.6-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.15.6-alpha) | All 269 named imports resolve. All 24 loose images decoded. A missing executable query can return normally for `Kerosene/Kerosene.asi`. | Confirm UI and worker startup, open and close the menu, then check that unrelated scripts keep ticking. PC-specific features remain limited. |
-| [BikeLife 1.5](https://github.com/TheDonBro/TDBBikeLife/releases/tag/1.5) | All 143 named imports resolve. The file bridge read all 77 bike data files and decoded six loose images. Bitmap titles and WAV dispatch have offline tests. | Custom bike registration, streaming, rider positioning, handling and engine audio need game-specific support. |
-| [Homestead 0.6.0](https://git.gtahub.st/seven/homestead/releases/tag/v0.6.0) | All 245 named imports resolve. The file bridge read the pack and both large catalogues. All 53 loose images decoded. | The 36,812,288-byte DLL lacks the ordinary static ViceHook import and exceeds the 32 MiB limit. A matching game profile, integration of packed pictures and property interactions remain unverified. |
+| [BikeLife 1.5](https://github.com/TheDonBro/TDBBikeLife/releases/tag/1.5) | All 143 named imports resolve. The file bridge read all 77 bike data files and decoded six loose images. Bitmap titles and WAV dispatch have offline tests. | Catalogue insertion and handling passed on synthetic base tables. Rider contacts passed on simulated joints. The live vehicle registry, streaming, handling, poses and engine audio are unverified. |
+| [Homestead 0.6.0](https://git.gtahub.st/seven/homestead/releases/tag/v0.6.0) | All 245 named imports resolve. The file bridge read the pack and both large catalogues. All 53 loose images decoded. | The experimental profile allows discovery and static linking of the 36,812,288-byte DLL. The 401 commands pass mock dispatch. DLL startup, packed picture display and property interactions remain unverified. |
 
 Kerosene logs use the prefix `[Core 1]`. Each of the two registered scripts reports entry and its first wait. A first wait can happen before initialization completes. Check the mod's own ready message and menu behavior too.
 

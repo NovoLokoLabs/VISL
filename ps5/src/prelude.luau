@@ -631,7 +631,22 @@ local function make_env(s)
         local ok, me = pcall(vise.native.call, "PLAYER::PLAYER_PED_ID", "->h")
         return vm.pose(ped, rows, w, add, ttl, keep, ok and me == ped)
     end
+    -- One short-lived additive adjustment per script. No s.posed entry:
+    -- unloading this script must never clear a newer animation's pose.
+    local leasedPed, lease
     rawset(vise.anim, "pose", {
+        try_add = function(ped, rows, ttl_ms)
+            ped = ped_of(ped)
+            local found, me = pcall(vise.native.call, "PLAYER::PLAYER_PED_ID", "->h")
+            local ok, result = vm.pose(ped, rows, 1, true, ttl_ms or 150, false,
+                found and me == ped, if leasedPed == ped then lease else 0)
+            if ok then
+                leasedPed, lease = ped, result
+                return true
+            end
+            leasedPed, lease = nil, nil
+            return ok, result
+        end,
         set = function(ped, bone, opts)
             ped = ped_of(ped)
             local rows = { [bone] = opts or {} }

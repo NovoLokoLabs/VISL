@@ -435,18 +435,11 @@ inline bool link(plugs::Plug &p, const Win &w, std::string &note) {
         if (!w.w.door || !p.game_at || p.game_at & 0xffff) return no(p, "no place for the pieces of the PC game");
         std::string list;
         size_t la = 0, ln = 0;
-        for (size_t i = 0, a = own; i < p.n_own; i++) {
-            uint32_t k[2];
-            memcpy(k, &p.img[a], 8);
-            const uint32_t n = k[1] & ~0x80000000u;
-            if (!g.natives.empty() && !(k[1] >> 31) && p.img.substr(a + 8, k[0]) == g.natives) {
-                la = a + 8 + k[0];
-                ln = n;
-                list = p.img.substr(la, ln);
-            }
-            a += 8 + k[0] + n;
+        if (!g.natives.empty()) {
+            if (!plugs::command_file(p, g.natives, la, ln)) return no(p, "missing or invalid game commands file");
+            la += own;
+            list = p.img.substr(la, ln);
         }
-        if (!g.natives.empty() && !ln) return no(p, "the file with its game commands is missing");
         if (!game::set(g, p.img)) return no(p, g.err.c_str());
         if (g.words) {
             std::vector<std::pair<uint32_t, uint32_t>> code;
@@ -459,6 +452,7 @@ inline bool link(plugs::Plug &p, const Win &w, std::string &note) {
         d.screen = g.screen;
         if (g.art && (!w.w.art || !game::art(g, p.game_at, p.img, p.at, w.w.art))) return no(p, g.err.c_str());
         if (ln) {
+            if (list.size() > ln) return no(p, "linked command list exceeds the original table size");
             list.resize(ln, '\n');
             p.img.replace(la, ln, list);
         }

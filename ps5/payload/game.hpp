@@ -1,6 +1,7 @@
 // A mod that looks for the PC game: it gets the few small pieces it looks at, at the places where it looks
 // (fixes/<Mod>.game), nothing else is there. Plain C++, the PC test uses the same code.
 //   image SIZE STAMP          size and time stamp of the PC game the mod was made for, in hex
+//   natives_fnv1a HEX         optional 32-bit FNV-1a checksum of the original command file
 //   natives FILE              the mod's own list of game commands (id, id, place, given, back): every place becomes a
 //   door to the same command of this game put PLACE HEX             bytes, ? = 0, >PLACE = the four bytes of a call or
 //   jump (or of data) to that place take PLACE HERE N         the same, only once at the start (a table that never
@@ -46,6 +47,7 @@ struct Image {
     uint32_t art = 0, screen = 0;
     std::vector<std::pair<uint32_t, std::array<std::string, 2>>> set;
     std::string natives, err, art_code;
+    uint32_t table_check = 0;
     std::map<uint32_t, std::string> put, page;
     std::vector<asi_same> same;
     std::vector<Hook> hook;
@@ -81,7 +83,10 @@ inline bool read(const std::string &t, Image &g) {
             g.stamp = hex(w[2]);
         } else if (w[0] == "natives" && w.size() == 2)
             g.natives = w[1];
-        else if (w[0] == "put" && w.size() > 2) {
+        else if (w[0] == "natives_fnv1a" && w.size() == 2) {
+            if (w[1].size() != 8 || w[1].find_first_not_of("0123456789abcdefABCDEF") != std::string::npos ||
+                !(g.table_check = hex(w[1]))) return bad("expected a nonzero 8-digit table checksum");
+        } else if (w[0] == "put" && w.size() > 2) {
             std::string b;
             for (size_t i = 2; i < w.size(); i++) {
                 if (w[i][0] == '>') {
@@ -230,6 +235,15 @@ inline bool lay(Image &g, uint64_t base, uint64_t door, std::string &list) {
     w32(0x188 + 20, 0x1000);
     w32(0x188 + 36, 0x60000020);
     write(g, 0, h.data(), h.size());
+    // Detect stale command IDs and argument layouts, including saved overrides.
+    if (g.table_check) {
+        uint32_t sum = 2166136261u;
+        for (unsigned char c : list) sum = (sum ^ c) * 16777619u;
+        if (g.natives.empty() || sum != g.table_check) {
+            g.err = "game commands file does not match this profile";
+            return false;
+        }
+    }
     if (!g.natives.empty()) {
         std::string o;
         uint32_t at = GAME_DOORS;

@@ -2621,10 +2621,15 @@ static MS void game_door(pcall_ *c, u64 id) {
     vise_native_ctx_v1 k;
     memset(&k, 0, sizeof k);
     k.size = sizeof k;
+    if (!c || c->nr > VISE_NATIVE_MAX_RETURNS || (c->nr && !c->r)) return;
+    // Some interaction queries reuse their result buffer between ticks. Copy
+    // inputs first (the buffers can alias), then clear any unanswered cells.
+    const bool valid = c->n <= VISE_NATIVE_MAX_ARGS && (!c->n || c->a);
+    if (valid && c->n) memcpy(k.args, c->a, c->n * 8);
+    if (c->nr) memset(c->r, 0, c->nr * 8);
+    if (!valid) return;
     k.arg_count = c->n;
-    if (c->n > VISE_NATIVE_MAX_ARGS) return;
-    memcpy(k.args, c->a, c->n * 8);
-    if (host(now)->invoke_native(host(now)->ctx, id, &k) == VISE_OK)
+    if (host(now)->invoke_native(host(now)->ctx, id, &k) == VISE_OK && c->nr)
         memcpy(c->r, k.returns, (k.return_count < c->nr ? k.return_count : c->nr) * 8);
 }
 // ---- a picture packed into the mod: its bytes stayed on the disk, they are fetched for as long as the mod's own
