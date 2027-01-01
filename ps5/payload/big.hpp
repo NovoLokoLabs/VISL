@@ -17,24 +17,13 @@ inline bool plan(const plugs::Plug &p, Plan &o, std::string &err) {
         return false;
     }
     std::string list = "0000000000000001\tx\t0\t0\n";
-    for (const std::string n = g.natives; !n.empty();) {
-        size_t a = 0;
-        bool ok = false;
-        for (uint32_t i = 0; i < p.n_own; i++) {
-            uint32_t k[2];
-            if (!plugs::get(p.own, a, k)) break;
-            if (p.own.compare(a + 8, k[0], n) == 0) {
-                list = p.own.substr(a + 8 + k[0], k[1] & 0x7fffffff);
-                ok = true;
-                break;
-            }
-            a += 8 + k[0] + (size_t)(k[1] & 0x7fffffff);
-        }
-        if (!ok) {
-            err = "the file with its game commands is missing";
+    if (!g.natives.empty()) {
+        size_t offset, size;
+        if (!plugs::command_file(p, g.natives, offset, size)) {
+            err = "missing or invalid game commands file";
             return false;
         }
-        break;
+        list = p.own.substr(offset, size);
     }
     if (!game::lay(g, 0x10000000, 1, list)) {
         err = g.err;

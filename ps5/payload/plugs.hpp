@@ -57,6 +57,36 @@ template <class T> inline bool get(const std::string &s, uint64_t o, T &v) {
     memcpy(&v, s.data() + o, sizeof v);
     return true;
 }
+// Read the same inline command table during planning and linking. The
+// high bit denotes a deferred asset, which has no inline TSV contents.
+inline bool command_file(const Plug &p, std::string path, size_t &off, size_t &len) {
+    auto canonical = [](std::string &s) {
+        for (char &c : s) {
+            if (c == '\\') c = '/';
+            if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+        }
+    };
+    canonical(path);
+    size_t a = 0;
+    for (uint32_t i = 0; i < p.n_own; i++) {
+        uint32_t k[2];
+        if (!get(p.own, a, k)) return false;
+        a += 8;
+        const size_t bytes = k[1] & 0x7fffffff;
+        if (k[0] > p.own.size() - a || bytes > p.own.size() - a - k[0]) return false;
+        std::string name = p.own.substr(a, k[0]);
+        canonical(name);
+        a += k[0];
+        if (name == path) {
+            if (!bytes || k[1] >> 31) return false;
+            off = a;
+            len = bytes;
+            return true;
+        }
+        a += bytes;
+    }
+    return false;
+}
 inline std::string text(const std::string &s, uint64_t o) {
     std::string r;
     while (o < s.size() && s[o] && r.size() < 200) r += s[o++];

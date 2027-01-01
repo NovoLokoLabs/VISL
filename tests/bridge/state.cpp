@@ -117,7 +117,19 @@ u32 w_GetTickCount() {
 #include "k_window.h"
 #include "k_misc.h"
 #include "k_rc.h"
+#include "../../ps5/src/pose_lease.h"
+
 int main() {
+    const auto token = pose_token(0, 2);
+    assert(pose_available(0, 2, true, true, true, token));
+    assert(pose_available(0, 4, false, false, false, 0));
+    assert(!pose_available(0, 2, true, true, true, 0));
+    assert(!pose_available(0, 2, true, false, true, token));
+    assert(!pose_available(0, 2, true, true, false, token));
+    assert(!pose_available(0, 4, true, true, true, token));
+    assert(!pose_available(1, 2, true, true, true, token));
+    assert(pose_token(15, 0xffffffffu) == 68719476736.);
+
     asi_desc a = {}, b = {};
     now = &a;
     assert(w_SetEnvironmentVariableA("TEST", "on"));

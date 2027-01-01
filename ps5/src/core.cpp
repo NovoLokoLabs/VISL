@@ -1716,7 +1716,9 @@ struct pped {
     plim lim[256];
 }; // comp: the animation of this character, body: where the game keeps { skeleton, finished frame } of what is drawn,
    // wrote: the last frame a pose went into   // part: the player only, see twin()   // until 0: stays
+#include "pose_lease.h"
 #define PPED_N 16
+static_assert(PPED_N <= 16, "pose token has four slot bits");
 static pped *volatile ppeds[PPED_N];
 static u32 volatile pped_on; // never given back: a worker may be reading
 static void qnorm(float *q) {
@@ -2373,6 +2375,15 @@ static int l_pose(
     pbone *const nw = pose_new;
     u32 n = 0;
     pped *P = ppeds[at];
+    // Optional short additive lease. Never displace a live script/plugin pose.
+    const bool guarded = lua_gettop(l) >= 8;
+    if (guarded) {
+        if (!add || !(ttl > 0 && ttl <= 250) || lua_toboolean(l, 6)) return bad(l, "invalid lease");
+        const double token = num(l, 8, 0, 68719476736., "invalid lease token");
+        const bool live = P->state && (!P->until || P->until >= now_us());
+        const bool same = P->state == (u64)st && !memcmp(P->h, h, 16);
+        if (!pose_available(at, P->ver, live, P->add, same, token)) return bad(l, "pose_busy");
+    }
     if (lua_toboolean(l, 6) && P->state && !memcmp(P->h, h, 16)) {
         n = P->n;
         memcpy(nw, P->b, n * sizeof(pbone));
@@ -2422,6 +2433,10 @@ static int l_pose(
     if (!n) return bad(l, "pose batch is empty");
     pose_put(P, h, st, alt, comp, body, nw, n, w, add, ttl, lua_toboolean(l, 7), 0);
     lua_pushboolean(l, 1);
+    if (guarded) {
+        lua_pushnumber(l, pose_token(at, P->ver));
+        return 2;
+    }
     return 1;
 }
 // ---- bones and poses for native plugins (payload: visl.h). Script thread only.
