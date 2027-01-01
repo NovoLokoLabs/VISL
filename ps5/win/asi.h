@@ -27,7 +27,7 @@ struct asi_desc {
  * (ScriptHook VI) from the payload, then what win/vh.h keeps for it */
 /* the mod's own files: `own` = n_own times { u32 name length, u32 size, name, bytes } as the payload brought them;
    `files` = list the Windows part keeps. fseq is odd while it changes, rev counts a file's changes (0 = as brought).
-   Top bit of size: only the start of a picture or sound came, its first 4 bytes are the real size (asi_file.full):
+   Top bit of size: only the start of a read-only asset came, its first 4 bytes are the real size (asi_file.full):
    enough to know it is there and how big a picture is */
 /* `screen`: width | height << 16 of the screen this mod is told about, 0 = 1920 x 1080 */
 /* `art`: pictures packed into the mod itself (n_art times asi_art, sorted). Most of their bytes are not in memory

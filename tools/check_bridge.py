@@ -5,6 +5,7 @@ import os
 import struct
 import subprocess
 import tempfile
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 WIN = ROOT / "ps5/win"
@@ -27,6 +28,99 @@ def graphics_sources():
         section("gfx.h", "// ---- gdi32:", "#undef GO"),
         section("more.h", "W(u32, XInputGetCapabilities,", "// ---- modules:"),
         section("vh.h", "struct vpad {", "W(i32, getPadKind,"),
+        'static struct { const char *name; void *at; } LIST[] = {{"XInputGetState", (void *)w_XInputGetState}};',
+        section("win.cpp", "MS void *w_GetProcAddress(", "// a game command"),
+    ])
+
+
+def file_sources():
+    return "\n".join([
+        section("win.cpp", "struct text {", "static const vise_host_api_v1 *host("),
+        section("files.h", '#include "asset_files.h"', "extern \"C\" int WEAK visl_file"),
+        section("files.h", "static struct seen_t {", "static fetch_t *bring1(const char *name) {"),
+        section("files.h", "static asi_file *fetch(", "struct path8 {"),
+        section("files.h", "static fhand *c_open(", "W(H, _fsopen,"),
+        section("files.h", "W(i32, fseek,", "W(i32, fgetpos,"),
+        section("files.h", "static void f_unlink(", "W(i32, WriteFile,"),
+        section("files.h", "W(i32, GetFileSizeEx,", "W(i32, SetFilePointerEx,"),
+        section("files.h", "static u32 attr(", "W(u32, GetFileAttributesA,"),
+        section("files.h", "static i32 copy_to(", "W(i32, MoveFileExA,"),
+        section("files.h", "static bool wild(", "static fsearch *find_new("),
+    ])
+
+
+def progressive_blocks():
+    """Two monochrome blocks. Both DC differences fit in the decoder's first read."""
+    def segment(marker, data):
+        return bytes([255, marker]) + struct.pack(">H", len(data) + 2) + data
+
+    one_code = bytes([1]) + bytes(15)
+    return b"".join([
+        b"\xff\xd8",
+        segment(0xdb, bytes([0]) + bytes([1]) * 64),
+        segment(0xc2, bytes([8, 0, 8, 0, 16, 1, 1, 17, 0])),
+        segment(0xc4, b"\0" + one_code + bytes([7, 16]) + one_code + b"\0"),
+        segment(0xda, bytes([1, 1, 0, 0, 0, 0])),
+        bytes([64, 64]),  # DC values 64, 128. The two blocks decode to 136 and 144.
+        segment(0xda, bytes([1, 1, 0, 1, 63, 0])),
+        bytes([63, 255, 217]),
+    ])
+
+
+def image_samples(tmp, archives):
+    paths = []
+    for archive in archives:
+        with zipfile.ZipFile(archive) as z:
+            for item in z.infolist():
+                if item.filename.lower().endswith((".jpg", ".png")):
+                    if not 8 <= item.file_size <= 16 << 20 or len(paths) >= 128:
+                        raise ValueError(f"Unexpected image size or count in {archive}")
+                    path = tmp / f"image{len(paths)}.bin"
+                    path.write_bytes(z.read(item))
+                    paths.append(path)
+    return paths
+
+
+def asset_checks(program, tmp, archives):
+    # Never load a plugin or extract paths from an archive. Only pass data files
+    # to the read-only host test, using one temporary name.
+    sample = tmp / "sample.bin"
+    for archive in archives:
+        files = total = 0
+        with zipfile.ZipFile(archive) as z:
+            for item in z.infolist():
+                name = item.filename.lower()
+                bike = name.startswith("tdbbikelife/bikes/") and name.endswith((".zft", ".zmt", ".ctex", "/handling.bin"))
+                if not bike and name not in ("homestead/pictures.pack", "homestead/designs.tsv", "homestead/furnishings.tsv"):
+                    continue
+                if not 64 <= item.file_size <= 64 << 20 or files >= 256:
+                    raise ValueError(f"Unexpected sample size or count in {archive}")
+                data = z.read(item)
+                if name.endswith((".zft", ".zmt")):
+                    if data[:4] == b"RSC8":
+                        a, b = struct.unpack_from("<II", data, 8)
+                        if not data[4] or len(data) != 16 + (a & 0x7ffffff0) + (b & 0xfffffff0):
+                            raise ValueError(f"Incomplete model or metadata in {name}")
+                    elif not (name.endswith(".zmt") and data[:4] == b"PSIN"):
+                        raise ValueError(f"Unexpected model or metadata type in {name}")
+                sample.write_bytes(data)
+                subprocess.run([program, item.filename, sample], check=True, timeout=20)
+                files += 1
+                total += item.file_size
+            if not files and any(i.lower().endswith("/kerosene.asi") for i in z.namelist()):
+                continue
+        if not files:
+            raise ValueError(f"No matching assets in {archive}")
+        print(f"PASS {archive.name}, {files} data files, {total} bytes")
+
+
+def index_sources():
+    return "\n".join([
+        "namespace asi {",
+        section("../payload/asi.hpp", "inline bool own_name(", "// what the mod changed"),
+        section("../payload/asi.hpp", "inline std::string lower(", "inline bool open("),
+        "}",
+        section("../payload/main.cpp", "static std::string own_dir(", "static void own_save("),
     ])
 
 
@@ -97,26 +191,38 @@ def check_build():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--built", action="store_true", help="also inspect all four compiled Windows bridges")
-    if parser.parse_args().built:
+    parser.add_argument("--assets", type=Path, nargs="+", default=[], help="optional local BikeLife, Homestead or Kerosene ZIPs")
+    args = parser.parse_args()
+    if args.built:
         check_build()
     cc = os.environ.get("CXX", "clang++")
     with tempfile.TemporaryDirectory() as directory:
         tmp = Path(directory)
         (tmp / "real_test.inc").write_text(graphics_sources(), encoding="utf-8")
+        (tmp / "file_test.inc").write_text(file_sources(), encoding="utf-8")
+        (tmp / "index_test.inc").write_text(index_sources(), encoding="utf-8")
         samples = []
         for height in (-2, 2):
             image = tmp / f"sample{height}.bmp"
             image.write_bytes(bitmap(height))
             samples.append(image)
-        for name in ("mapping", "state", "graphics"):
+        jpeg = tmp / "blocks.jpg"
+        jpeg.write_bytes(progressive_blocks())
+        samples.append(jpeg)
+        samples.extend(image_samples(tmp, args.assets))
+        for name in ("index", "files", "mapping", "state", "graphics"):
             program = tmp / (name + (".exe" if os.name == "nt" else ""))
             flags = ["-std=c++17", "-O1", "-nostdinc++", "-Wno-pointer-bool-conversion",
                      "-I", tmp, "-iquote", WIN, "-iquote", WIN / "jpeg"]
+            if name == "index":
+                flags.remove("-nostdinc++")
             if os.name == "nt":
                 flags.append("-static")
             subprocess.run([cc, *flags, TEST / (name + ".cpp"), "-o", program], check=True)
-            subprocess.run([program, *(samples if name == "graphics" else [])], check=True, timeout=20)
+            subprocess.run([program, *(samples if name == "graphics" else [])], cwd=tmp, check=True, timeout=20)
             print(f"PASS {name}", flush=True)
+            if name == "files":
+                asset_checks(program, tmp, args.assets)
 
 
 if __name__ == "__main__":

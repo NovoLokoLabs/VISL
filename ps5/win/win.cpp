@@ -789,12 +789,21 @@ static bool kernel_name(const char *n) {
         if (same(b, *q)) return true;
     return false;
 }
+// XInput 1.3 and 1.4 also expose GetStateEx by ordinal. Keep this lookup
+// separate from the shared named exports so other DLLs cannot claim it.
+static const H XPAD = (H)0x58494E;
+static H library_handle(const char *n) {
+    if (!n || !kernel_name(n)) return 0;
+    if (same(n, "xinput1_4.dll") || same(n, "xinput1_4") ||
+        same(n, "xinput1_3.dll") || same(n, "xinput1_3")) return XPAD;
+    return KERNEL;
+}
 static H module(const char *n) {
     if (!n && pcgame()) return (H)pcgame()->base;
     // Kerosene pads::programHas and vpreview::tryDirs accept a missing executable.
     if (!n && now && same(now->name,"Kerosene/Kerosene.asi")) return 0;
     if (!n) end("it looks for the game's Xbox code: that is not on a PS5, it needs a .visl version");
-    return kernel_name(n) ? KERNEL : 0;
+    return library_handle(n);
 }
 W(H, GetModuleHandleA, (const char *n)) {
     H r = module(n);
@@ -822,7 +831,7 @@ W(i32, GetModuleHandleExA, (u32 f, const char *n, H *o)) {
     return *o != 0;
 }
 W(H, LoadLibraryA, (const char *n)) {
-    H r = n && kernel_name(n) ? KERNEL : 0;
+    H r = library_handle(n);
     if (!r) last_error = 126;
     return r;
 }
@@ -2587,6 +2596,12 @@ static const entry LIST[] = {
 #endif
 };
 MS void *w_GetProcAddress(H h, const char *n) {
+    if (h == XPAD) {
+        // VISL already returns the menu buttons. The system Guide key stays unavailable.
+        if ((u64)n == 100) return (void *)w_XInputGetState;
+        if ((u64)n > 0xFFFF && same(n, "XInputGetStateEx")) return (void *)w_XInputGetState;
+        h = KERNEL;
+    }
     if (h == KERNEL && (u64)n > 0xFFFF)
         for (auto &e : LIST) {
             const char *a = e.name, *b = n;

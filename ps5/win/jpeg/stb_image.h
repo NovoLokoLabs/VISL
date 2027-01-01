@@ -2049,6 +2049,7 @@ typedef struct
    int            code_bits;   // number of valid bits
    unsigned char  marker;      // marker seen while filling entropy buffer
    int            nomore;      // flag if we saw a marker so must stop
+   int            fill_bits;   // VISL: synthetic lookahead after the scan marker (nothings/stb#2068)
 
    int            progressive;
    int            spec_start;
@@ -2146,6 +2147,7 @@ static void stbi__grow_buffer_unsafe(stbi__jpeg *j)
    STBI_BREATH;                                    // VISL: the turn goes back to the game now and then
    do {
       unsigned int b = j->nomore ? 0 : stbi__get8(j->s);
+      if (j->nomore && j->fill_bits < 32) j->fill_bits += 8;
       if (b == 0xff) {
          int c = stbi__get8(j->s);
          while (c == 0xff) c = stbi__get8(j->s); // consume fill bytes
@@ -3007,6 +3009,7 @@ static void stbi__jpeg_reset(stbi__jpeg *j)
    j->code_bits = 0;
    j->code_buffer = 0;
    j->nomore = 0;
+   j->fill_bits = 0;
    j->img_comp[0].dc_pred = j->img_comp[1].dc_pred = j->img_comp[2].dc_pred = j->img_comp[3].dc_pred = 0;
    j->marker = STBI__MARKER_none;
    j->todo = j->restart_interval ? j->restart_interval : 0x7fffffff;
@@ -3091,7 +3094,9 @@ static int stbi__parse_entropy_coded_data(stbi__jpeg *z)
                short *data = z->img_comp[n].coeff + 64 * (i + j * z->img_comp[n].coeff_w);
                // if we're out of data, just skip decoding this MCU
                // progressive coeffs got initialized at setup so this is fine
-               if (!z->nomore) {
+               // The marker can arrive while the buffer still holds coefficients
+               // from this scan. Process those bits before skipping empty blocks.
+               if (!z->nomore || z->code_bits > z->fill_bits) {
                   if (z->spec_start == 0) {
                      if (!stbi__jpeg_decode_block_prog_dc(z, data, &z->huff_dc[z->img_comp[n].hd], n))
                         return 0;

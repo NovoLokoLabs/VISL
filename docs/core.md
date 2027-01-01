@@ -1,8 +1,18 @@
-# NovoLokoLabs VISL Core 1
+# NovoLokoLabs VISL Core
 
 This development branch builds on VISL 0.2.1. It keeps the upstream game runtime, phone app and ViceHook API in one loader. The source includes the compatibility work previously tested in separate builds. Console validation for this combined revision is pending.
 
-## What changed
+## Asset and input update
+
+The virtual filesystem indexes the BikeLife bike directory, Homestead picture pack and two large property catalogues. Each entry keeps up to 64 bytes and a logical length. Reads beyond the prefix use the existing mod folder transport in 256 KiB pages with the shared 3 MiB cache. Media decoders still receive whole files. Missing pages report a read error. No writable handle can turn a partial asset into a save.
+
+Save overrides take priority over packaged files, including names that differ only in case. Settings load before media. This matters for BikeLife, whose media alone can reach the old cutoff for settings. Homestead's text data totals over 1 MiB, so designs.tsv and furnishings.tsv are read on demand. The regular loader still skips the oversized Homestead DLL and now reports the limit once per scan cache entry.
+
+The XInput 1.3 and 1.4 module handles resolve ordinal 100 and the GetStateEx name to VISL's pad data. This covers the buttons polled by [Kerosene's menu](https://github.com/ACDevkit/Kerosene/blob/v0.15.6-alpha/src/ui.cpp#L1896-L1907). The system Guide button is unavailable. The adapter preserves the existing shortcut settings.
+
+The JPEG decoder now accounts for valid bits left in the buffer when a progressive scan reaches its end marker. A two-block regression test checks pixel values. See [the upstream report](https://github.com/nothings/stb/issues/2075) and [the proposed change](https://github.com/nothings/stb/pull/2068).
+
+## Core 1 baseline
 
 - Startup logs distinguish early startup, the instance lock and web initialization. Starting a second copy leaves the first instance running. Startup errors go to `/data/visl-startup-021.log`.
 - The Windows bridge provides plugin-local file mappings, environment variables, registry values, module resources, window properties, basic regions and monitor information. This state is separate from the host and is cleared on unload.
@@ -14,9 +24,9 @@ This development branch builds on VISL 0.2.1. It keeps the upstream game runtime
 
 | Target | Evidence | Remaining work |
 | --- | --- | --- |
-| [Kerosene 0.15.6-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.15.6-alpha) | The named imports resolve. A missing executable query can return normally for `Kerosene/Kerosene.asi`. | Confirm UI and worker startup, open and close the menu, then check that unrelated scripts keep ticking. PC-specific features remain limited. |
-| [BikeLife 1.5](https://github.com/TheDonBro/TDBBikeLife/releases/tag/1.5) | Named imports resolve. Bitmap titles and WAV dispatch have offline tests. | Custom bike registration, streaming, rider positioning, handling and engine audio need game-specific support. |
-| [Homestead 0.6.0](https://git.gtahub.st/seven/homestead/releases/tag/v0.6.0) | Named imports resolve. The stream adapter can decode ordinary supported images. | DLL discovery, the ordinary 32 MiB limit, packed assets and the game's platform-specific interface remain blockers. One loose property JPEG also failed decoding. |
+| [Kerosene 0.15.6-alpha](https://github.com/ACDevkit/Kerosene/releases/tag/v0.15.6-alpha) | All 269 named imports resolve. All 24 loose images decoded. A missing executable query can return normally for `Kerosene/Kerosene.asi`. | Confirm UI and worker startup, open and close the menu, then check that unrelated scripts keep ticking. PC-specific features remain limited. |
+| [BikeLife 1.5](https://github.com/TheDonBro/TDBBikeLife/releases/tag/1.5) | All 143 named imports resolve. The file bridge read all 77 bike data files and decoded six loose images. Bitmap titles and WAV dispatch have offline tests. | Custom bike registration, streaming, rider positioning, handling and engine audio need game-specific support. |
+| [Homestead 0.6.0](https://git.gtahub.st/seven/homestead/releases/tag/v0.6.0) | All 245 named imports resolve. The file bridge read the pack and both large catalogues. All 53 loose images decoded. | The 36,812,288-byte DLL lacks the ordinary static ViceHook import and exceeds the 32 MiB limit. A matching game profile, integration of packed pictures and property interactions remain unverified. |
 
 Kerosene logs use the prefix `[Core 1]`. Each of the two registered scripts reports entry and its first wait. A first wait can happen before initialization completes. Check the mod's own ready message and menu behavior too.
 
@@ -27,6 +37,15 @@ Run `python tools/check_bridge.py` from the repository root with Python 3 and Cl
 For a full build follow [the build script](../build.sh). By default the phone and loader link the startup object supplied by the SDK. A developer with a different compatible startup object can provide an absolute path in `VISL_CRT1`. Use a short path without spaces if required by the SDK linker. No startup object ships in this repository.
 
 After building, run `python tools/check_bridge.py --built` to compare the console and emulator export tables for both adapters. The initial Core 1 build has 820 distinct Windows names and 1,176 in the ViceHook variant.
+
+Optional local release checks use the same compiled host harness. Supply the original ZIPs as arguments to `python tools/check_bridge.py --built --assets`. The check compares all selected data bytes, validates model and metadata headers, and exercises image decoding. It never runs plugins. The three releases above produced 80 data files and 83 loose images in addition to three synthetic image tests. The tests simulate the disk transport. They do not exercise game registration, physics, console timing or the combined plugin budget.
+
+## Related work reviewed
+
+- VIModLoader [save handling](https://github.com/flashierpeak/VIModLoader/pull/114), [ANSI file operations](https://github.com/flashierpeak/VIModLoader/pull/116), [capacity](https://github.com/flashierpeak/VIModLoader/pull/115) and [labels](https://github.com/flashierpeak/VIModLoader/pull/117) informed this review. The file changes here use VISL's own storage model. [Reload protection](https://github.com/flashierpeak/VIModLoader/pull/113) concerns live replacement. VISL already excludes game-profile plugins from its normal reload loop.
+- [BikeLife's request](https://github.com/flashierpeak/VIModLoader/issues/109) remains separate from file access. [BikeLife 1.5](https://github.com/TheDonBro/TDBBikeLife/blob/1.5/main.cpp#L8480-L8515) clears the list if its game-specific discovery fails. VISL already has basic per-vehicle handling fields. [GoodLoader's handling adapter](https://github.com/xS3Cx/GoodLoader/blob/14a4c246297256eee74e7c93e407a3084af19592/port/pe/vicehook_handling.cpp) does not supply BikeLife's missing model registry or rider transforms.
+- [Homestead PR 31](https://github.com/flashierpeak/VIModLoader/pull/31) and [VIModLoader-HomesteadFixes](https://github.com/rigid94/VIModLoader-HomesteadFixes) cover earlier versions. [Issue 118](https://github.com/flashierpeak/VIModLoader/issues/118) reports interaction problems in 0.6.0. Opening the menu alone is insufficient evidence.
+- [Kerosene PR 681](https://github.com/ACDevkit/Kerosene/pull/681) concerns an overlay warning. PC-only features still require appropriate implementations.
 
 ## Bringing in future fixes
 
